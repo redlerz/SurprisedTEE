@@ -296,6 +296,30 @@ export default function ProfileScreen() {
                 )}
               </View>
 
+              {/* Support Section */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>SUPPORT</Text>
+                <TouchableOpacity 
+                  style={styles.supportButton} 
+                  onPress={() => {
+                    if (Platform.OS === 'web') {
+                      WebBrowser.openBrowserAsync('https://tawk.to/chat/694c67969914c8197bb973a2/1jd9799t9');
+                    } else {
+                      setShowChat(true);
+                    }
+                  }}
+                >
+                  <View style={styles.supportIconBg}>
+                    <Ionicons name="chatbubbles" size={22} color="#00D4AA" />
+                  </View>
+                  <View style={styles.supportInfo}>
+                    <Text style={styles.supportTitle}>Chat with us</Text>
+                    <Text style={styles.supportDesc}>We typically reply within minutes</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#666" />
+                </TouchableOpacity>
+              </View>
+
               {/* Logout */}
               <TouchableOpacity style={styles.logoutButton} onPress={() => Alert.alert('Log out?', '', [{ text: 'Cancel' }, { text: 'Log Out', style: 'destructive', onPress: clearUser }])}>
                 <Ionicons name="log-out" size={20} color="#FF3366" />
