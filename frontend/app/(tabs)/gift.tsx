@@ -85,6 +85,7 @@ export default function GiftScreen() {
             </View>
             <Text style={styles.giftMonths}>{plan.months}</Text>
             <Text style={styles.giftMonthsLabel}>months</Text>
+            <Text style={styles.giftDesc}>{plan.desc}</Text>
             <Text style={[styles.giftPrice, { color: plan.color }]}>${plan.price}</Text>
             {selectedPlan === plan.key && (
               <View style={[styles.checkCircle, { backgroundColor: plan.color }]}>
