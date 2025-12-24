@@ -619,7 +619,7 @@ async def get_assets_download_page():
                     <div class="card">
                         <img src="/api/download/screenshot_4_success.png" alt="Success Screenshot">
                         <div class="card-title">Success Screen</div>
-                        <a href="/downloads/screenshot_4_success.png" download class="btn">Download</a>
+                        <a href="/api/download/screenshot_4_success.png" download class="btn">Download</a>
                     </div>
                 </div>
             </div>
