@@ -315,6 +315,56 @@ async def get_user_orders(user_id: str):
     return [Order(**order) for order in orders]
 
 # Payment endpoints (Stripe)
+class PaymentSheetRequest(BaseModel):
+    amount: int  # in cents
+    currency: str = "usd"
+    customer_email: str
+    description: Optional[str] = None
+
+class PaymentSheetResponse(BaseModel):
+    payment_intent: str
+    ephemeral_key: str
+    customer: str
+    publishable_key: str
+
+@api_router.post("/create-payment-sheet", response_model=PaymentSheetResponse)
+async def create_payment_sheet(request: PaymentSheetRequest):
+    """Create payment sheet for mobile app"""
+    try:
+        # Check if customer exists or create new one
+        customers = stripe.Customer.list(email=request.customer_email, limit=1)
+        if customers.data:
+            customer = customers.data[0]
+        else:
+            customer = stripe.Customer.create(email=request.customer_email)
+        
+        # Create ephemeral key for the customer
+        ephemeral_key = stripe.EphemeralKey.create(
+            customer=customer.id,
+            stripe_version='2023-10-16',
+        )
+        
+        # Create payment intent
+        payment_intent = stripe.PaymentIntent.create(
+            amount=request.amount,
+            currency=request.currency,
+            customer=customer.id,
+            metadata={"description": request.description or "SURPRISEtee Purchase"},
+            automatic_payment_methods={"enabled": True},
+        )
+        
+        publishable_key = os.environ.get('STRIPE_PUBLISHABLE_KEY', 'pk_live_51QsVndGGgXbUR659iqnMzARI34lsut0sQqr8JGIsr0XqPsQaVLOSsHpsZjXSPjz9ziYplvZWprFFFJ2Nn6peJelt008aYkkhNb')
+        
+        return PaymentSheetResponse(
+            payment_intent=payment_intent.client_secret,
+            ephemeral_key=ephemeral_key.secret,
+            customer=customer.id,
+            publishable_key=publishable_key
+        )
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
 @api_router.post("/create-payment-intent", response_model=PaymentIntentResponse)
 async def create_payment_intent(request: PaymentIntentRequest):
     try:
