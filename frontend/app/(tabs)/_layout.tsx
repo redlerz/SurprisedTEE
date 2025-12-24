@@ -14,9 +14,9 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: '#000000',
           borderTopWidth: 0,
-          height: Platform.OS === 'ios' ? 100 : 90,
-          paddingBottom: Platform.OS === 'ios' ? 34 : 24,
-          paddingTop: 14,
+          height: Platform.OS === 'ios' ? 100 : 110,
+          paddingBottom: Platform.OS === 'ios' ? 34 : 40,
+          paddingTop: 16,
         },
       }}
     >
