@@ -211,15 +211,27 @@ export default function ProfileScreen() {
                 {subscriptions.length > 0 ? (
                   subscriptions.map((sub) => (
                     <View key={sub.id} style={styles.subCard}>
-                      <View style={styles.subIconBg}>
-                        <Ionicons name="shirt" size={22} color="#FF3366" />
+                      <View style={styles.subHeader}>
+                        <View style={styles.subIconBg}>
+                          <Ionicons name="shirt" size={22} color={sub.status === 'active' ? '#FF3366' : '#666'} />
+                        </View>
+                        <View style={styles.subInfo}>
+                          <Text style={styles.subName}>{sub.tees_per_month} tee{sub.tees_per_month > 1 ? 's' : ''}/mo • {sub.size}</Text>
+                          <Text style={[styles.subStatus, sub.status === 'cancelled' && styles.subStatusCancelled]}>
+                            {sub.status}
+                          </Text>
+                        </View>
+                        {sub.price_monthly > 0 && (
+                          <Text style={styles.subPrice}>${sub.price_monthly}</Text>
+                        )}
                       </View>
-                      <View style={styles.subInfo}>
-                        <Text style={styles.subName}>{sub.tees_per_month} tee{sub.tees_per_month > 1 ? 's' : ''}/mo • {sub.size}</Text>
-                        <Text style={styles.subStatus}>{sub.status}</Text>
-                      </View>
-                      {sub.price_monthly > 0 && (
-                        <Text style={styles.subPrice}>${sub.price_monthly}</Text>
+                      {sub.status === 'active' && (
+                        <TouchableOpacity 
+                          style={styles.cancelSubButton}
+                          onPress={() => handleCancelSubscription(sub)}
+                        >
+                          <Text style={styles.cancelSubText}>Cancel subscription</Text>
+                        </TouchableOpacity>
                       )}
                     </View>
                   ))
