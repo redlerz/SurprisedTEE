@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size, Subscription } from '../../src/types';
+import ShareStory from '../../src/components/ShareStory';
 
 const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 
