@@ -33,8 +33,8 @@ export default function HomeScreen() {
                 </View>
               </View>
               
-              <Text style={styles.brandName}>TEE</Text>
-              <Text style={styles.brandNameAccent}>SURPRISE</Text>
+              <Text style={styles.brandName}>SURPRISE</Text>
+              <Text style={styles.brandNameAccent}>tee</Text>
               
               <Text style={styles.tagline}>Mystery tees. Monthly drops.</Text>
 
