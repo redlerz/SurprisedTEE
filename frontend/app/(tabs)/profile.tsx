@@ -329,6 +329,32 @@ export default function ProfileScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
+
+      {/* Chat Modal */}
+      <Modal
+        visible={showChat}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowChat(false)}
+      >
+        <View style={styles.chatModalContainer}>
+          <SafeAreaView style={styles.chatModalSafeArea}>
+            <View style={styles.chatModalHeader}>
+              <TouchableOpacity onPress={() => setShowChat(false)} style={styles.chatCloseBtn}>
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+              <Text style={styles.chatModalTitle}>Support Chat</Text>
+              <View style={{ width: 40 }} />
+            </View>
+            <WebView
+              source={{ html: TAWK_HTML }}
+              style={styles.chatWebview}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+            />
+          </SafeAreaView>
+        </View>
+      </Modal>
     </View>
   );
 }
