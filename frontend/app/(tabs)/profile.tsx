@@ -718,4 +718,38 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
+  // Share Story Button Styles
+  shareStoryButton: {
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  shareStoryGradient: {
+    padding: 16,
+  },
+  shareStoryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  shareIconBg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shareInfo: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  shareTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  shareDesc: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 2,
+  },
 });
