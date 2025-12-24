@@ -165,7 +165,7 @@ GIFT_PLANS = {
     }
 }
 
-SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
+SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"]
 
 # ============ API ENDPOINTS ============
 
