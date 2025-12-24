@@ -7,7 +7,7 @@ import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size, Subscription } from '../../src/types';
 
-const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
 export default function ProfileScreen() {
   const { user, clearUser, saveUserToStorage, selectedSize, setSelectedSize, subscriptions, setSubscriptions } = useStore();
