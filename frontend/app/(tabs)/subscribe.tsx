@@ -75,9 +75,19 @@ export default function SubscribeScreen() {
       return;
     }
     if (step === 3) {
-      if (!name || !email || !address || !city || !state || !zipCode) {
-        Alert.alert('Missing info', 'Fill in all fields to continue.');
-        return;
+      // Validate all fields
+      const newErrors: Record<string, boolean> = {};
+      if (!name.trim()) newErrors.name = true;
+      if (!email.trim() || !email.includes('@')) newErrors.email = true;
+      if (!address.trim()) newErrors.address = true;
+      if (!city.trim()) newErrors.city = true;
+      if (!state.trim()) newErrors.state = true;
+      if (!zipCode.trim() || zipCode.length < 5) newErrors.zipCode = true;
+      
+      setErrors(newErrors);
+      
+      if (Object.keys(newErrors).length > 0) {
+        return; // Don't proceed, show errors
       }
       setStep(4);
       return;
