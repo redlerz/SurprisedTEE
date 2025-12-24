@@ -68,4 +68,4 @@ export interface Order {
   created_at: string;
 }
 
-export type Size = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'XXXL';
+export type Size = 'XS' | 'S' | 'M' | 'L' | 'XL' | '2XL' | '3XL';
