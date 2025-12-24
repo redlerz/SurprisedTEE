@@ -380,15 +380,15 @@ export default function GiftScreen() {
                 activeOpacity={0.9}
               >
                 <LinearGradient
-                  colors={['#7C4DFF', '#448AFF']}
+                  colors={step === 4 ? ['#00D4AA', '#00B894'] : ['#7C4DFF', '#448AFF']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.continueGradient}
                 >
-                  <Text style={styles.continueText}>
-                    {loading ? 'Processing...' : step === 3 ? 'Buy Gift' : 'Next'}
-                  </Text>
-                  {!loading && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
+                  {step === 4 && !loading && <Ionicons name="lock-closed" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />}
+                  {loading && <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 8 }} />}
+                  <Text style={styles.continueText}>{getButtonText()}</Text>
+                  {!loading && step < 4 && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
                 </LinearGradient>
               </TouchableOpacity>
             </View>
