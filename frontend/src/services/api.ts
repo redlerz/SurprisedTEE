@@ -112,6 +112,26 @@ class ApiService {
       }
     );
   }
+
+  async createPaymentSheet(amount: number, customerEmail: string, description?: string) {
+    return this.request<{ 
+      payment_intent: string; 
+      ephemeral_key: string; 
+      customer: string;
+      publishable_key: string;
+    }>(
+      '/create-payment-sheet',
+      {
+        method: 'POST',
+        body: JSON.stringify({ 
+          amount, 
+          currency: 'usd', 
+          customer_email: customerEmail,
+          description 
+        }),
+      }
+    );
+  }
 }
 
 export const api = new ApiService();
