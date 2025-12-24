@@ -347,14 +347,16 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   subCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: '#151515',
     padding: 16,
     borderRadius: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#222',
+  },
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   subIconBg: {
     width: 44,
@@ -379,10 +381,24 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textTransform: 'capitalize',
   },
+  subStatusCancelled: {
+    color: '#FF3366',
+  },
   subPrice: {
     fontSize: 16,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  cancelSubButton: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#222',
+    alignItems: 'center',
+  },
+  cancelSubText: {
+    fontSize: 13,
+    color: '#666',
   },
   emptyCard: {
     backgroundColor: '#151515',
