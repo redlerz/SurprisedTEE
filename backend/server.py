@@ -576,24 +576,24 @@ async def get_assets_download_page():
                 <h2 class="section-title">APP ICONS</h2>
                 <div class="grid">
                     <div class="card">
-                        <img src="/downloads/icon.png" alt="App Icon">
+                        <img src="/api/download/icon.png" alt="App Icon">
                         <div class="card-title">App Icon (1024x1024)</div>
-                        <a href="/downloads/icon.png" download class="btn">Download</a>
+                        <a href="/api/download/icon.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/adaptive-icon.png" alt="Adaptive Icon">
+                        <img src="/api/download/adaptive-icon.png" alt="Adaptive Icon">
                         <div class="card-title">Adaptive Icon</div>
-                        <a href="/downloads/adaptive-icon.png" download class="btn">Download</a>
+                        <a href="/api/download/adaptive-icon.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/splash-icon.png" alt="Splash Icon">
+                        <img src="/api/download/splash-icon.png" alt="Splash Icon">
                         <div class="card-title">Splash Icon</div>
-                        <a href="/downloads/splash-icon.png" download class="btn">Download</a>
+                        <a href="/api/download/splash-icon.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/feature-graphic.png" alt="Feature Graphic">
+                        <img src="/api/download/feature-graphic.png" alt="Feature Graphic">
                         <div class="card-title">Feature Graphic</div>
-                        <a href="/downloads/feature-graphic.png" download class="btn">Download</a>
+                        <a href="/api/download/feature-graphic.png" download class="btn">Download</a>
                     </div>
                 </div>
             </div>
@@ -602,22 +602,22 @@ async def get_assets_download_page():
                 <h2 class="section-title">PLAY STORE SCREENSHOTS</h2>
                 <div class="grid">
                     <div class="card">
-                        <img src="/downloads/screenshot_1_home.png" alt="Home Screenshot">
+                        <img src="/api/download/screenshot_1_home.png" alt="Home Screenshot">
                         <div class="card-title">Home Screen</div>
-                        <a href="/downloads/screenshot_1_home.png" download class="btn">Download</a>
+                        <a href="/api/download/screenshot_1_home.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/screenshot_2_plans.png" alt="Plans Screenshot">
+                        <img src="/api/download/screenshot_2_plans.png" alt="Plans Screenshot">
                         <div class="card-title">Subscription Plans</div>
-                        <a href="/downloads/screenshot_2_plans.png" download class="btn">Download</a>
+                        <a href="/api/download/screenshot_2_plans.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/screenshot_3_gift.png" alt="Gift Screenshot">
+                        <img src="/api/download/screenshot_3_gift.png" alt="Gift Screenshot">
                         <div class="card-title">Gift Cards</div>
-                        <a href="/downloads/screenshot_3_gift.png" download class="btn">Download</a>
+                        <a href="/api/download/screenshot_3_gift.png" download class="btn">Download</a>
                     </div>
                     <div class="card">
-                        <img src="/downloads/screenshot_4_success.png" alt="Success Screenshot">
+                        <img src="/api/download/screenshot_4_success.png" alt="Success Screenshot">
                         <div class="card-title">Success Screen</div>
                         <a href="/downloads/screenshot_4_success.png" download class="btn">Download</a>
                     </div>
