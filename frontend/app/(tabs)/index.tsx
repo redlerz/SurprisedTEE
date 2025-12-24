@@ -6,297 +6,345 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useStore } from '../../src/store/useStore';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loadUserFromStorage, user } = useStore();
+  const { loadUserFromStorage } = useStore();
 
   useEffect(() => {
     loadUserFromStorage();
   }, []);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+    <View style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Hero Section */}
         <LinearGradient
-          colors={['#1A1A2E', '#16213E']}
+          colors={['#1a1a1a', '#0a0a0a']}
           style={styles.heroSection}
         >
-          <View style={styles.heroContent}>
-            <Text style={styles.brandName}>TEE SURPRISE</Text>
-            <Text style={styles.tagline}>Monthly Mystery Tees</Text>
-            <Text style={styles.heroDescription}>
-              Get unique, hand-picked designs delivered to your door. Every month is a surprise!
-            </Text>
-            
-            <TouchableOpacity 
-              style={styles.ctaButton}
-              onPress={() => router.push('/(tabs)/subscribe')}
-            >
-              <Text style={styles.ctaButtonText}>Start Your Subscription</Text>
-              <Ionicons name="arrow-forward" size={20} color="#1A1A2E" />
-            </TouchableOpacity>
-          </View>
+          <SafeAreaView edges={['top']}>
+            <View style={styles.heroContent}>
+              {/* Logo/Brand */}
+              <View style={styles.logoContainer}>
+                <View style={styles.logoIcon}>
+                  <Ionicons name="shirt" size={32} color="#FF3366" />
+                </View>
+              </View>
+              
+              <Text style={styles.brandName}>TEE</Text>
+              <Text style={styles.brandNameAccent}>SURPRISE</Text>
+              
+              <Text style={styles.tagline}>Mystery tees. Monthly drops.</Text>
 
-          {/* Floating Tee Icons */}
-          <View style={styles.floatingIcons}>
-            <View style={[styles.floatingIcon, { top: 40, left: 30 }]}>
-              <Ionicons name="shirt" size={40} color="rgba(255,255,255,0.1)" />
+              {/* Main CTA */}
+              <TouchableOpacity 
+                style={styles.ctaButton}
+                onPress={() => router.push('/(tabs)/subscribe')}
+                activeOpacity={0.9}
+              >
+                <LinearGradient
+                  colors={['#FF3366', '#FF6B6B']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.ctaGradient}
+                >
+                  <Ionicons name="flash" size={22} color="#FFFFFF" />
+                  <Text style={styles.ctaText}>DROP ME TEES</Text>
+                </LinearGradient>
+              </TouchableOpacity>
             </View>
-            <View style={[styles.floatingIcon, { top: 120, right: 20 }]}>
-              <Ionicons name="shirt" size={56} color="rgba(255,255,255,0.08)" />
-            </View>
-            <View style={[styles.floatingIcon, { bottom: 60, left: 50 }]}>
-              <Ionicons name="shirt" size={32} color="rgba(255,255,255,0.12)" />
-            </View>
-          </View>
+          </SafeAreaView>
         </LinearGradient>
 
-        {/* How It Works */}
+        {/* Quick Stats */}
+        <View style={styles.statsRow}>
+          <View style={styles.statItem}>
+            <Text style={styles.statNumber}>1-3</Text>
+            <Text style={styles.statLabel}>tees/mo</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statNumber}>XS-XXL</Text>
+            <Text style={styles.statLabel}>sizes</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statNumber}>100%</Text>
+            <Text style={styles.statLabel}>surprise</Text>
+          </View>
+        </View>
+
+        {/* How It Works - Visual */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>How It Works</Text>
+          <Text style={styles.sectionTitle}>HOW IT WORKS</Text>
           
           <View style={styles.stepsContainer}>
             <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#E8F5E9' }]}>
-                <Ionicons name="resize" size={28} color="#4CAF50" />
+              <View style={[styles.stepIcon, { backgroundColor: '#FF336620' }]}>
+                <Ionicons name="resize-outline" size={28} color="#FF3366" />
               </View>
-              <Text style={styles.stepNumber}>1</Text>
-              <Text style={styles.stepTitle}>Pick Your Size</Text>
-              <Text style={styles.stepDesc}>Choose from XS to XXL</Text>
+              <Text style={styles.stepText}>Pick size</Text>
             </View>
-
+            
+            <Ionicons name="chevron-forward" size={20} color="#333" />
+            
             <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#E3F2FD' }]}>
-                <Ionicons name="calendar" size={28} color="#2196F3" />
+              <View style={[styles.stepIcon, { backgroundColor: '#00D4AA20' }]}>
+                <Ionicons name="card-outline" size={28} color="#00D4AA" />
               </View>
-              <Text style={styles.stepNumber}>2</Text>
-              <Text style={styles.stepTitle}>Choose Your Plan</Text>
-              <Text style={styles.stepDesc}>1, 2, or 3 tees monthly</Text>
+              <Text style={styles.stepText}>Subscribe</Text>
             </View>
-
+            
+            <Ionicons name="chevron-forward" size={20} color="#333" />
+            
             <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#FFF3E0' }]}>
-                <Ionicons name="sparkles" size={28} color="#FF9800" />
+              <View style={[styles.stepIcon, { backgroundColor: '#7C4DFF20' }]}>
+                <Ionicons name="gift-outline" size={28} color="#7C4DFF" />
               </View>
-              <Text style={styles.stepNumber}>3</Text>
-              <Text style={styles.stepTitle}>Get Surprised!</Text>
-              <Text style={styles.stepDesc}>Unique designs each month</Text>
+              <Text style={styles.stepText}>Unwrap</Text>
             </View>
           </View>
         </View>
 
-        {/* Gift Section */}
-        <View style={styles.giftSection}>
+        {/* Gift Card Banner */}
+        <TouchableOpacity 
+          style={styles.giftBanner}
+          onPress={() => router.push('/(tabs)/gift')}
+          activeOpacity={0.9}
+        >
           <LinearGradient
-            colors={['#FF6B6B', '#FF8E8E']}
+            colors={['#7C4DFF', '#448AFF']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.giftCard}
+            style={styles.giftGradient}
           >
             <View style={styles.giftContent}>
-              <Ionicons name="gift" size={48} color="#FFFFFF" />
-              <Text style={styles.giftTitle}>Give the Gift of Surprise</Text>
-              <Text style={styles.giftDesc}>
-                3, 6, or 12 month gift packages available
-              </Text>
-              <TouchableOpacity 
-                style={styles.giftButton}
-                onPress={() => router.push('/(tabs)/gift')}
-              >
-                <Text style={styles.giftButtonText}>Shop Gifts</Text>
-              </TouchableOpacity>
+              <View>
+                <Text style={styles.giftTitle}>GIFT A FRIEND</Text>
+                <Text style={styles.giftSubtitle}>3, 6, or 12 months</Text>
+              </View>
+              <View style={styles.giftIconCircle}>
+                <Ionicons name="gift" size={28} color="#7C4DFF" />
+              </View>
             </View>
           </LinearGradient>
-        </View>
+        </TouchableOpacity>
 
-        {/* Features */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Why Tee Surprise?</Text>
-          
-          <View style={styles.featuresList}>
-            <View style={styles.feature}>
-              <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-              <Text style={styles.featureText}>100% Cotton Premium Quality</Text>
-            </View>
-            <View style={styles.feature}>
-              <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-              <Text style={styles.featureText}>Exclusive Designs You Won't Find Elsewhere</Text>
-            </View>
-            <View style={styles.feature}>
-              <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-              <Text style={styles.featureText}>Free Shipping on All Orders</Text>
-            </View>
-            <View style={styles.feature}>
-              <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-              <Text style={styles.featureText}>Cancel Anytime, No Commitment</Text>
-            </View>
+        {/* Features Pills */}
+        <View style={styles.pillsContainer}>
+          <View style={styles.pill}>
+            <Ionicons name="leaf" size={16} color="#00D4AA" />
+            <Text style={styles.pillText}>Premium cotton</Text>
+          </View>
+          <View style={styles.pill}>
+            <Ionicons name="airplane" size={16} color="#FF3366" />
+            <Text style={styles.pillText}>Free shipping</Text>
+          </View>
+          <View style={styles.pill}>
+            <Ionicons name="close-circle" size={16} color="#7C4DFF" />
+            <Text style={styles.pillText}>Cancel anytime</Text>
           </View>
         </View>
 
         <View style={styles.bottomPadding} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#0a0a0a',
+  },
+  scrollContent: {
+    paddingBottom: 100,
   },
   heroSection: {
-    minHeight: 380,
+    minHeight: height * 0.55,
     paddingHorizontal: 24,
-    paddingVertical: 40,
-    position: 'relative',
-    overflow: 'hidden',
   },
   heroContent: {
-    zIndex: 10,
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingTop: 40,
+    paddingBottom: 40,
+  },
+  logoContainer: {
+    marginBottom: 24,
+  },
+  logoIcon: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#1a1a1a',
+    borderWidth: 2,
+    borderColor: '#FF3366',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   brandName: {
-    fontSize: 36,
+    fontSize: 52,
     fontWeight: '900',
     color: '#FFFFFF',
-    letterSpacing: 3,
-    marginBottom: 8,
+    letterSpacing: 8,
+    marginBottom: -10,
   },
-  tagline: {
-    fontSize: 18,
-    color: '#FF6B6B',
-    fontWeight: '600',
+  brandNameAccent: {
+    fontSize: 52,
+    fontWeight: '900',
+    color: '#FF3366',
+    letterSpacing: 8,
     marginBottom: 16,
   },
-  heroDescription: {
+  tagline: {
     fontSize: 16,
-    color: 'rgba(255,255,255,0.8)',
-    lineHeight: 24,
-    marginBottom: 32,
-    maxWidth: 300,
+    color: '#666',
+    letterSpacing: 2,
+    marginBottom: 40,
+    textTransform: 'uppercase',
   },
   ctaButton: {
+    borderRadius: 30,
+    overflow: 'hidden',
+  },
+  ctaGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 36,
+    gap: 10,
+  },
+  ctaText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 2,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 28,
     paddingHorizontal: 24,
-    borderRadius: 30,
-    alignSelf: 'flex-start',
-    gap: 8,
+    backgroundColor: '#111',
+    marginHorizontal: 16,
+    marginTop: -30,
+    borderRadius: 20,
+    gap: 24,
   },
-  ctaButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A1A2E',
+  statItem: {
+    alignItems: 'center',
   },
-  floatingIcons: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  statNumber: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  floatingIcon: {
-    position: 'absolute',
+  statLabel: {
+    fontSize: 12,
+    color: '#666',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  statDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: '#222',
   },
   section: {
     padding: 24,
+    paddingTop: 32,
   },
   sectionTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#1A1A2E',
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#666',
+    letterSpacing: 3,
     marginBottom: 24,
   },
   stepsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  step: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-  stepIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  stepNumber: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#999',
-    marginBottom: 4,
-  },
-  stepTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1A1A2E',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  stepDesc: {
-    fontSize: 12,
-    color: '#666',
-    textAlign: 'center',
-  },
-  giftSection: {
-    paddingHorizontal: 24,
-    marginBottom: 8,
-  },
-  giftCard: {
-    borderRadius: 24,
-    overflow: 'hidden',
-  },
-  giftContent: {
-    padding: 32,
-    alignItems: 'center',
-  },
-  giftTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    marginTop: 16,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  giftDesc: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  giftButton: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 25,
-  },
-  giftButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FF6B6B',
-  },
-  featuresList: {
-    gap: 16,
-  },
-  feature: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  featureText: {
-    fontSize: 15,
-    color: '#333',
-    flex: 1,
+  step: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  stepIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  giftBanner: {
+    marginHorizontal: 16,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  giftGradient: {
+    padding: 24,
+  },
+  giftContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  giftTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 1,
+  },
+  giftSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 4,
+  },
+  giftIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pillsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    padding: 24,
+    justifyContent: 'center',
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#151515',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#222',
+  },
+  pillText: {
+    fontSize: 13,
+    color: '#999',
+    fontWeight: '500',
   },
   bottomPadding: {
-    height: 32,
+    height: 20,
   },
 });
