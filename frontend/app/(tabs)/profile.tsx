@@ -11,6 +11,32 @@ import { Size, Subscription } from '../../src/types';
 
 const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 
+const TAWK_HTML = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    body { margin: 0; padding: 0; background: #0a0a0a; height: 100vh; }
+  </style>
+</head>
+<body>
+  <script type="text/javascript">
+    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    Tawk_API.onLoad = function(){ Tawk_API.maximize(); };
+    (function(){
+      var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+      s1.async=true;
+      s1.src='https://embed.tawk.to/694c67969914c8197bb973a2/1jd9799t9';
+      s1.charset='UTF-8';
+      s1.setAttribute('crossorigin','*');
+      s0.parentNode.insertBefore(s1,s0);
+    })();
+  </script>
+</body>
+</html>
+`;
+
 export default function ProfileScreen() {
   const { user, clearUser, saveUserToStorage, selectedSize, setSelectedSize, subscriptions, setSubscriptions } = useStore();
   const [editing, setEditing] = useState(false);
