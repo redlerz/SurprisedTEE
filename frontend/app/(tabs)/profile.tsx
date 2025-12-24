@@ -172,9 +172,52 @@ export default function ProfileScreen() {
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
+
+              {/* Share Section - Available even without login */}
+              <View style={[styles.section, { width: '100%', marginTop: 24 }]}>
+                <Text style={styles.sectionTitle}>TRY OUR SHARE FEATURE</Text>
+                <TouchableOpacity 
+                  style={styles.shareStoryButton} 
+                  onPress={() => setShowShare(true)}
+                >
+                  <LinearGradient
+                    colors={['#FF3366', '#7C4DFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.shareStoryGradient}
+                  >
+                    <View style={styles.shareStoryContent}>
+                      <View style={styles.shareIconBg}>
+                        <Ionicons name="share-social" size={22} color="#FFFFFF" />
+                      </View>
+                      <View style={styles.shareInfo}>
+                        <Text style={styles.shareTitle}>Create Story</Text>
+                        <Text style={styles.shareDesc}>Share to Instagram & TikTok</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.6)" />
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
             </View>
           </ScrollView>
         </SafeAreaView>
+
+        {/* Share Story Modal - Available even without login */}
+        <Modal
+          visible={showShare}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setShowShare(false)}
+        >
+          <ShareStory
+            visible={showShare}
+            onClose={() => setShowShare(false)}
+            monthNumber={1}
+            size={selectedSize}
+            userName={''}
+          />
+        </Modal>
       </View>
     );
   }
