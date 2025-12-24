@@ -324,6 +324,11 @@ const styles = StyleSheet.create({
   giftMonthsLabel: {
     fontSize: 12,
     color: '#666',
+    marginBottom: 4,
+  },
+  giftDesc: {
+    fontSize: 10,
+    color: '#555',
     marginBottom: 8,
   },
   giftPrice: {
