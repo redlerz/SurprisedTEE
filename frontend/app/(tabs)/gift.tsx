@@ -7,7 +7,7 @@ import { api } from '../../src/services/api';
 import { useStore } from '../../src/store/useStore';
 import { Size } from '../../src/types';
 
-const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 
 const GIFT_PLANS = [
   { key: '3_month', months: 3, tees: 3, price: 74.99, color: '#00D4AA', desc: '1 tee every month' },
