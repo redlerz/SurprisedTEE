@@ -484,10 +484,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static files for downloads
-static_dir = ROOT_DIR / "static" / "downloads"
-if static_dir.exists():
-    app.mount("/downloads", StaticFiles(directory=str(static_dir)), name="downloads")
+# Serve individual download files through API
+from fastapi.responses import FileResponse
+
+@api_router.get("/download/{filename}")
+async def download_file(filename: str):
+    file_path = ROOT_DIR / "static" / "downloads" / filename
+    if file_path.exists():
+        return FileResponse(
+            path=str(file_path),
+            filename=filename,
+            media_type="image/png"
+        )
+    raise HTTPException(status_code=404, detail="File not found")
 
 # Download page for Play Store assets
 @app.get("/api/assets", response_class=HTMLResponse)
