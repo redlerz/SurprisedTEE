@@ -1,42 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
-import { SizeSelector } from '../../src/components/SizeSelector';
-import { PlanCard } from '../../src/components/PlanCard';
-import { Button } from '../../src/components/Button';
-import { Size, SubscriptionPlan } from '../../src/types';
+import { Size } from '../../src/types';
 
-const SUBSCRIPTION_PLANS: Record<string, SubscriptionPlan> = {
-  starter: {
-    name: 'Starter',
-    tees_per_month: 1,
-    price: 24.99,
-    description: '1 surprise tee every month',
-  },
-  regular: {
-    name: 'Regular',
-    tees_per_month: 2,
-    price: 44.99,
-    description: '2 surprise tees every month',
-  },
-  super: {
-    name: 'Super Fan',
-    tees_per_month: 3,
-    price: 59.99,
-    description: '3 surprise tees every month',
-  },
-};
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+const PLANS = [
+  { key: 'starter', name: 'Starter', tees: 1, price: 24.99 },
+  { key: 'regular', name: 'Regular', tees: 2, price: 44.99, popular: true },
+  { key: 'super', name: 'Super', tees: 3, price: 59.99 },
+];
 
 export default function SubscribeScreen() {
   const { user, selectedSize, setSelectedSize, saveUserToStorage } = useStore();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [step, setStep] = useState(1); // 1: Plan, 2: Size, 3: Info, 4: Checkout
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   
-  // User info form
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
@@ -52,201 +36,180 @@ export default function SubscribeScreen() {
       setCity(user.city || '');
       setState(user.state || '');
       setZipCode(user.zip_code || '');
-      if (user.preferred_size) {
-        setSelectedSize(user.preferred_size as Size);
-      }
+      if (user.preferred_size) setSelectedSize(user.preferred_size as Size);
     }
   }, [user]);
 
   const handleContinue = async () => {
     if (step === 1 && !selectedPlan) {
-      Alert.alert('Select a Plan', 'Please select a subscription plan to continue.');
+      Alert.alert('Pick a plan', 'Select how many tees you want per month.');
       return;
     }
-    
     if (step === 3) {
-      // Validate form
       if (!name || !email || !address || !city || !state || !zipCode) {
-        Alert.alert('Missing Information', 'Please fill in all fields.');
+        Alert.alert('Missing info', 'Fill in all fields to continue.');
         return;
       }
-      
-      // Create/update user and subscription
       await handleCheckout();
       return;
     }
-    
     setStep(step + 1);
   };
 
   const handleCheckout = async () => {
     if (!selectedPlan) return;
-    
     setLoading(true);
     try {
-      // Create or get user
       const userData = {
-        email,
-        name,
-        address_line1: address,
-        city,
-        state,
-        zip_code: zipCode,
-        preferred_size: selectedSize,
+        email, name, address_line1: address, city, state, zip_code: zipCode, preferred_size: selectedSize,
       };
-      
       const createdUser = await api.createUser(userData) as any;
       await saveUserToStorage(createdUser);
       
-      // Create subscription
-      const plan = SUBSCRIPTION_PLANS[selectedPlan];
-      const subscriptionData = {
+      const plan = PLANS.find(p => p.key === selectedPlan)!;
+      await api.createSubscription({
         user_id: createdUser.id,
         plan_name: selectedPlan,
-        tees_per_month: plan.tees_per_month,
+        tees_per_month: plan.tees,
         size: selectedSize,
         price_monthly: plan.price,
-      };
-      
-      await api.createSubscription(subscriptionData);
-      
-      setStep(4); // Success step
+      });
+      setStep(4);
     } catch (error) {
-      console.error('Checkout error:', error);
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      Alert.alert('Error', 'Something went wrong. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const renderStep1 = () => (
-    <View>
-      <Text style={styles.stepTitle}>Choose Your Plan</Text>
-      <Text style={styles.stepSubtitle}>How many tees do you want each month?</Text>
+    <View style={styles.stepContent}>
+      <Text style={styles.stepTitle}>How many tees?</Text>
       
-      {Object.entries(SUBSCRIPTION_PLANS).map(([key, plan], index) => (
-        <PlanCard
-          key={key}
-          title={plan.name}
-          price={plan.price}
-          description={plan.description}
-          teesCount={plan.tees_per_month}
-          isSelected={selectedPlan === key}
-          onSelect={() => setSelectedPlan(key)}
-          highlight={index === 1}
-        />
-      ))}
+      <View style={styles.plansContainer}>
+        {PLANS.map((plan) => (
+          <TouchableOpacity
+            key={plan.key}
+            style={[
+              styles.planCard,
+              selectedPlan === plan.key && styles.planCardSelected,
+            ]}
+            onPress={() => setSelectedPlan(plan.key)}
+            activeOpacity={0.8}
+          >
+            {plan.popular && (
+              <View style={styles.popularBadge}>
+                <Text style={styles.popularText}>POPULAR</Text>
+              </View>
+            )}
+            <Text style={styles.planTees}>{plan.tees}</Text>
+            <Text style={styles.planTeesLabel}>tee{plan.tees > 1 ? 's' : ''}/mo</Text>
+            <Text style={styles.planPrice}>${plan.price}</Text>
+            {selectedPlan === plan.key && (
+              <View style={styles.checkCircle}>
+                <Ionicons name="checkmark" size={16} color="#000" />
+              </View>
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
     </View>
   );
 
   const renderStep2 = () => (
-    <View>
-      <Text style={styles.stepTitle}>Select Your Size</Text>
-      <Text style={styles.stepSubtitle}>We'll send this size for all your tees</Text>
+    <View style={styles.stepContent}>
+      <Text style={styles.stepTitle}>Your size?</Text>
       
-      <SizeSelector
-        selectedSize={selectedSize}
-        onSelect={setSelectedSize}
-      />
+      <View style={styles.sizesGrid}>
+        {SIZES.map((size) => (
+          <TouchableOpacity
+            key={size}
+            style={[
+              styles.sizeButton,
+              selectedSize === size && styles.sizeButtonSelected,
+            ]}
+            onPress={() => setSelectedSize(size)}
+            activeOpacity={0.8}
+          >
+            <Text style={[
+              styles.sizeText,
+              selectedSize === size && styles.sizeTextSelected,
+            ]}>
+              {size}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
       
-      <View style={styles.sizeGuide}>
-        <Ionicons name="information-circle" size={20} color="#666" />
-        <Text style={styles.sizeGuideText}>All tees are unisex, true to size</Text>
+      <View style={styles.sizeHint}>
+        <Ionicons name="information-circle" size={18} color="#666" />
+        <Text style={styles.sizeHintText}>Unisex fit, true to size</Text>
       </View>
     </View>
   );
 
   const renderStep3 = () => (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <Text style={styles.stepTitle}>Shipping Details</Text>
-      <Text style={styles.stepSubtitle}>Where should we send your tees?</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.stepContent}>
+      <Text style={styles.stepTitle}>Ship to?</Text>
       
       <View style={styles.form}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Full Name</Text>
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="John Doe"
-            placeholderTextColor="#999"
-          />
-        </View>
-        
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Email</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="john@example.com"
-            placeholderTextColor="#999"
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-        </View>
-        
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Street Address</Text>
-          <TextInput
-            style={styles.input}
-            value={address}
-            onChangeText={setAddress}
-            placeholder="123 Main Street"
-            placeholderTextColor="#999"
-          />
-        </View>
-        
+        <TextInput
+          style={styles.input}
+          value={name}
+          onChangeText={setName}
+          placeholder="Name"
+          placeholderTextColor="#444"
+        />
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Email"
+          placeholderTextColor="#444"
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+        <TextInput
+          style={styles.input}
+          value={address}
+          onChangeText={setAddress}
+          placeholder="Address"
+          placeholderTextColor="#444"
+        />
         <View style={styles.row}>
-          <View style={[styles.inputGroup, { flex: 2 }]}>
-            <Text style={styles.inputLabel}>City</Text>
-            <TextInput
-              style={styles.input}
-              value={city}
-              onChangeText={setCity}
-              placeholder="New York"
-              placeholderTextColor="#999"
-            />
-          </View>
-          
-          <View style={[styles.inputGroup, { flex: 1, marginLeft: 12 }]}>
-            <Text style={styles.inputLabel}>State</Text>
-            <TextInput
-              style={styles.input}
-              value={state}
-              onChangeText={setState}
-              placeholder="NY"
-              placeholderTextColor="#999"
-              maxLength={2}
-              autoCapitalize="characters"
-            />
-          </View>
-        </View>
-        
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>ZIP Code</Text>
           <TextInput
-            style={styles.input}
-            value={zipCode}
-            onChangeText={setZipCode}
-            placeholder="10001"
-            placeholderTextColor="#999"
-            keyboardType="number-pad"
-            maxLength={5}
+            style={[styles.input, { flex: 2 }]}
+            value={city}
+            onChangeText={setCity}
+            placeholder="City"
+            placeholderTextColor="#444"
+          />
+          <TextInput
+            style={[styles.input, { flex: 1, marginLeft: 12 }]}
+            value={state}
+            onChangeText={setState}
+            placeholder="ST"
+            placeholderTextColor="#444"
+            maxLength={2}
+            autoCapitalize="characters"
           />
         </View>
+        <TextInput
+          style={[styles.input, { width: 120 }]}
+          value={zipCode}
+          onChangeText={setZipCode}
+          placeholder="ZIP"
+          placeholderTextColor="#444"
+          keyboardType="number-pad"
+          maxLength={5}
+        />
       </View>
       
       {selectedPlan && (
-        <View style={styles.orderSummary}>
-          <Text style={styles.summaryTitle}>Order Summary</Text>
+        <View style={styles.summary}>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{SUBSCRIPTION_PLANS[selectedPlan].name} Plan</Text>
-            <Text style={styles.summaryValue}>${SUBSCRIPTION_PLANS[selectedPlan].price}/mo</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Size</Text>
-            <Text style={styles.summaryValue}>{selectedSize}</Text>
+            <Text style={styles.summaryLabel}>{PLANS.find(p => p.key === selectedPlan)?.tees} tee/mo • {selectedSize}</Text>
+            <Text style={styles.summaryPrice}>${PLANS.find(p => p.key === selectedPlan)?.price}/mo</Text>
           </View>
         </View>
       )}
@@ -256,246 +219,341 @@ export default function SubscribeScreen() {
   const renderStep4 = () => (
     <View style={styles.successContainer}>
       <View style={styles.successIcon}>
-        <Ionicons name="checkmark-circle" size={80} color="#4CAF50" />
+        <Ionicons name="checkmark-circle" size={80} color="#00D4AA" />
       </View>
-      <Text style={styles.successTitle}>You're Subscribed!</Text>
-      <Text style={styles.successText}>
-        Get ready for your first surprise tee. We'll email you when it ships!
-      </Text>
+      <Text style={styles.successTitle}>You're in!</Text>
+      <Text style={styles.successText}>Your first surprise drops soon</Text>
       
       <View style={styles.successDetails}>
         <View style={styles.successRow}>
-          <Ionicons name="shirt" size={24} color="#1A1A2E" />
+          <Ionicons name="shirt" size={22} color="#FF3366" />
           <Text style={styles.successDetailText}>
-            {SUBSCRIPTION_PLANS[selectedPlan!]?.tees_per_month} tee(s) per month
+            {PLANS.find(p => p.key === selectedPlan)?.tees} tee{PLANS.find(p => p.key === selectedPlan)?.tees! > 1 ? 's' : ''}/month
           </Text>
         </View>
         <View style={styles.successRow}>
-          <Ionicons name="resize" size={24} color="#1A1A2E" />
-          <Text style={styles.successDetailText}>Size: {selectedSize}</Text>
+          <Ionicons name="resize" size={22} color="#7C4DFF" />
+          <Text style={styles.successDetailText}>Size {selectedSize}</Text>
         </View>
       </View>
       
-      <Button
-        title="View My Subscription"
-        onPress={() => {
-          setStep(1);
-          setSelectedPlan(null);
-        }}
-        variant="outline"
-        style={{ marginTop: 24 }}
-      />
+      <TouchableOpacity 
+        style={styles.doneButton}
+        onPress={() => { setStep(1); setSelectedPlan(null); }}
+      >
+        <Text style={styles.doneButtonText}>Done</Text>
+      </TouchableOpacity>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Subscribe</Text>
-          {step < 4 && (
-            <View style={styles.stepIndicator}>
-              {[1, 2, 3].map((s) => (
-                <View
-                  key={s}
-                  style={[
-                    styles.stepDot,
-                    s === step && styles.stepDotActive,
-                    s < step && styles.stepDotCompleted,
-                  ]}
-                />
-              ))}
-            </View>
-          )}
-        </View>
+    <View style={styles.container}>
+      <SafeAreaView edges={['top']} style={styles.safeArea}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          {/* Header */}
+          <View style={styles.header}>
+            {step < 4 && (
+              <View style={styles.progressBar}>
+                {[1, 2, 3].map((s) => (
+                  <View
+                    key={s}
+                    style={[
+                      styles.progressDot,
+                      s <= step && styles.progressDotActive,
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
 
-        <View style={styles.content}>
           {step === 1 && renderStep1()}
           {step === 2 && renderStep2()}
           {step === 3 && renderStep3()}
           {step === 4 && renderStep4()}
-        </View>
 
-        {step < 4 && (
-          <View style={styles.footer}>
-            {step > 1 && (
-              <Button
-                title="Back"
-                onPress={() => setStep(step - 1)}
-                variant="outline"
-                style={{ marginRight: 12, flex: 1 }}
-              />
-            )}
-            <Button
-              title={step === 3 ? 'Complete Order' : 'Continue'}
-              onPress={handleContinue}
-              loading={loading}
-              style={{ flex: step > 1 ? 1 : undefined }}
-            />
-          </View>
-        )}
-
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+          {step < 4 && (
+            <View style={styles.footer}>
+              {step > 1 && (
+                <TouchableOpacity style={styles.backButton} onPress={() => setStep(step - 1)}>
+                  <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity 
+                style={[styles.continueButton, loading && styles.buttonDisabled]}
+                onPress={handleContinue}
+                disabled={loading}
+                activeOpacity={0.9}
+              >
+                <LinearGradient
+                  colors={['#FF3366', '#FF6B6B']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.continueGradient}
+                >
+                  <Text style={styles.continueText}>
+                    {loading ? 'Processing...' : step === 3 ? 'Subscribe' : 'Next'}
+                  </Text>
+                  {!loading && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#0a0a0a',
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 120,
   },
   header: {
-    padding: 24,
-    paddingBottom: 16,
+    padding: 20,
+    paddingTop: 10,
   },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#1A1A2E',
-    marginBottom: 16,
-  },
-  stepIndicator: {
+  progressBar: {
     flexDirection: 'row',
     gap: 8,
   },
-  stepDot: {
-    width: 32,
+  progressDot: {
     height: 4,
+    flex: 1,
     borderRadius: 2,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: '#222',
   },
-  stepDotActive: {
-    backgroundColor: '#1A1A2E',
-    width: 48,
+  progressDotActive: {
+    backgroundColor: '#FF3366',
   },
-  stepDotCompleted: {
-    backgroundColor: '#4CAF50',
-  },
-  content: {
-    padding: 24,
-    paddingTop: 0,
+  stepContent: {
+    padding: 20,
   },
   stepTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#1A1A2E',
-    marginBottom: 8,
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 32,
   },
-  stepSubtitle: {
-    fontSize: 15,
+  plansContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  planCard: {
+    flex: 1,
+    backgroundColor: '#151515',
+    borderRadius: 20,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#222',
+    position: 'relative',
+  },
+  planCardSelected: {
+    borderColor: '#FF3366',
+    backgroundColor: '#1a1a1a',
+  },
+  popularBadge: {
+    position: 'absolute',
+    top: -10,
+    backgroundColor: '#FF3366',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  popularText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 1,
+  },
+  planTees: {
+    fontSize: 42,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    marginTop: 8,
+  },
+  planTeesLabel: {
+    fontSize: 13,
     color: '#666',
-    marginBottom: 24,
+    marginBottom: 12,
   },
-  sizeGuide: {
+  planPrice: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#00D4AA',
+  },
+  checkCircle: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FF3366',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sizesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  sizeButton: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#151515',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#222',
+  },
+  sizeButtonSelected: {
+    borderColor: '#FF3366',
+    backgroundColor: '#FF3366',
+  },
+  sizeText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#666',
+  },
+  sizeTextSelected: {
+    color: '#FFFFFF',
+  },
+  sizeHint: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginTop: 24,
-    padding: 16,
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
   },
-  sizeGuideText: {
+  sizeHintText: {
     fontSize: 14,
     color: '#666',
   },
   form: {
-    gap: 16,
-  },
-  inputGroup: {
-    marginBottom: 4,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    gap: 14,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#151515',
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 12,
+    borderColor: '#222',
+    borderRadius: 14,
     padding: 16,
     fontSize: 16,
-    color: '#1A1A2E',
+    color: '#FFFFFF',
   },
   row: {
     flexDirection: 'row',
   },
-  orderSummary: {
+  summary: {
     marginTop: 24,
     padding: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#151515',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  summaryTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1A1A2E',
-    marginBottom: 16,
+    borderColor: '#222',
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
   },
   summaryLabel: {
-    fontSize: 14,
-    color: '#666',
+    fontSize: 15,
+    color: '#999',
   },
-  summaryValue: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A1A2E',
+  summaryPrice: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#00D4AA',
   },
   footer: {
     flexDirection: 'row',
-    padding: 24,
-    paddingTop: 0,
+    padding: 20,
+    gap: 12,
+  },
+  backButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#222',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  continueButton: {
+    flex: 1,
+    borderRadius: 28,
+    overflow: 'hidden',
+  },
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  continueGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    gap: 8,
+  },
+  continueText: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   successContainer: {
     alignItems: 'center',
-    paddingVertical: 32,
+    padding: 20,
+    paddingTop: 60,
   },
   successIcon: {
     marginBottom: 24,
   },
   successTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#1A1A2E',
-    marginBottom: 12,
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    marginBottom: 8,
   },
   successText: {
     fontSize: 16,
     color: '#666',
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 32,
+    marginBottom: 40,
   },
   successDetails: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#151515',
     padding: 24,
-    borderRadius: 16,
+    borderRadius: 20,
     width: '100%',
     gap: 16,
+    marginBottom: 32,
   },
   successRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   successDetailText: {
     fontSize: 16,
-    color: '#1A1A2E',
+    color: '#FFFFFF',
   },
-  bottomPadding: {
-    height: 32,
+  doneButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: '#333',
+  },
+  doneButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
 });
