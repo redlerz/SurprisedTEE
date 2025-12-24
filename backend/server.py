@@ -327,6 +327,72 @@ class PaymentSheetResponse(BaseModel):
     customer: str
     publishable_key: str
 
+class CheckoutSessionRequest(BaseModel):
+    amount: int  # in cents
+    plan_name: str
+    plan_tees: int
+    size: str
+    customer_email: str
+    customer_name: str
+    success_url: str = "surprisetee://payment-success"
+    cancel_url: str = "surprisetee://payment-cancel"
+
+class CheckoutSessionResponse(BaseModel):
+    checkout_url: str
+    session_id: str
+
+@api_router.post("/create-checkout-session", response_model=CheckoutSessionResponse)
+async def create_checkout_session(request: CheckoutSessionRequest):
+    """Create Stripe Checkout Session for hosted payment page"""
+    try:
+        session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'usd',
+                    'product_data': {
+                        'name': f'SURPRISEtee {request.plan_name} Plan',
+                        'description': f'{request.plan_tees} tee(s)/month - Size {request.size}',
+                    },
+                    'unit_amount': request.amount,
+                },
+                'quantity': 1,
+            }],
+            mode='payment',
+            customer_email=request.customer_email,
+            success_url=request.success_url + '?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url=request.cancel_url,
+            metadata={
+                'plan_name': request.plan_name,
+                'plan_tees': str(request.plan_tees),
+                'size': request.size,
+                'customer_name': request.customer_name,
+                'customer_email': request.customer_email,
+            }
+        )
+        
+        return CheckoutSessionResponse(
+            checkout_url=session.url,
+            session_id=session.id
+        )
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe checkout error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+@api_router.get("/checkout-session/{session_id}")
+async def get_checkout_session(session_id: str):
+    """Get checkout session status"""
+    try:
+        session = stripe.checkout.Session.retrieve(session_id)
+        return {
+            "status": session.payment_status,
+            "customer_email": session.customer_email,
+            "metadata": session.metadata,
+        }
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
 @api_router.post("/create-payment-sheet", response_model=PaymentSheetResponse)
 async def create_payment_sheet(request: PaymentSheetRequest):
     """Create payment sheet for mobile app"""
