@@ -7,12 +7,12 @@ import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size } from '../../src/types';
 
-const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
 const PLANS = [
-  { key: 'starter', name: 'Starter', tees: 1, price: 24.99 },
+  { key: 'starter', name: 'Starter', tees: 1, price: 29.99 },
   { key: 'regular', name: 'Regular', tees: 2, price: 44.99, popular: true },
-  { key: 'super', name: 'Super', tees: 3, price: 59.99 },
+  { key: 'super', name: 'Super', tees: 3, price: 69.99 },
 ];
 
 export default function SubscribeScreen() {
