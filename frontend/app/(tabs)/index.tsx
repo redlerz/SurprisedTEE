@@ -151,6 +151,9 @@ export default function HomeScreen() {
 
         <View style={styles.bottomPadding} />
       </ScrollView>
+      
+      {/* Floating Chat Button */}
+      <ChatButton />
     </View>
   );
 }
