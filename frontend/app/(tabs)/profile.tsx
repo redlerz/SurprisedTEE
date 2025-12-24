@@ -45,6 +45,7 @@ export default function ProfileScreen() {
   const [redeemCode, setRedeemCode] = useState('');
   const [showRedeem, setShowRedeem] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
