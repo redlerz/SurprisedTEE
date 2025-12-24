@@ -7,7 +7,7 @@ import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size } from '../../src/types';
 
-const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 
 const PLANS = [
   { key: 'starter', name: 'Starter', tees: 1, price: 29.99 },
