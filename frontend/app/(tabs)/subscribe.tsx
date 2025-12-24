@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +20,8 @@ export default function SubscribeScreen() {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [subscriptionComplete, setSubscriptionComplete] = useState(false);
+  const initialLoadDone = useRef(false);
   
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -28,8 +30,10 @@ export default function SubscribeScreen() {
   const [state, setState] = useState('');
   const [zipCode, setZipCode] = useState('');
 
+  // Only load user data once on mount
   useEffect(() => {
-    if (user) {
+    if (user && !initialLoadDone.current) {
+      initialLoadDone.current = true;
       setName(user.name || '');
       setEmail(user.email || '');
       setAddress(user.address_line1 || '');
@@ -38,7 +42,14 @@ export default function SubscribeScreen() {
       setZipCode(user.zip_code || '');
       if (user.preferred_size) setSelectedSize(user.preferred_size as Size);
     }
-  }, [user]);
+  }, []);
+
+  const resetForm = () => {
+    setStep(1);
+    setSelectedPlan(null);
+    setSubscriptionComplete(false);
+    setLoading(false);
+  };
 
   const handleContinue = async () => {
     if (step === 1 && !selectedPlan) {
@@ -50,23 +61,42 @@ export default function SubscribeScreen() {
         Alert.alert('Missing info', 'Fill in all fields to continue.');
         return;
       }
-      await handleCheckout();
+      // Move to payment step
+      setStep(4);
+      return;
+    }
+    if (step === 4) {
+      // Process payment
+      await handlePayment();
       return;
     }
     setStep(step + 1);
   };
 
-  const handleCheckout = async () => {
+  const handlePayment = async () => {
     if (!selectedPlan) return;
     setLoading(true);
+    
     try {
+      // 1. Create/update user
       const userData = {
         email, name, address_line1: address, city, state, zip_code: zipCode, preferred_size: selectedSize,
       };
       const createdUser = await api.createUser(userData) as any;
       await saveUserToStorage(createdUser);
       
+      // 2. Get plan price
       const plan = PLANS.find(p => p.key === selectedPlan)!;
+      const amountInCents = Math.round(plan.price * 100);
+      
+      // 3. Create payment intent
+      const paymentResult = await api.createPaymentIntent(
+        amountInCents, 
+        `SURPRISEtee ${plan.name} subscription`
+      );
+      
+      // 4. For now, simulate successful payment and create subscription
+      // In production, you'd redirect to Stripe Checkout or use Stripe Elements
       await api.createSubscription({
         user_id: createdUser.id,
         plan_name: selectedPlan,
@@ -74,9 +104,12 @@ export default function SubscribeScreen() {
         size: selectedSize,
         price_monthly: plan.price,
       });
-      setStep(4);
+      
+      setSubscriptionComplete(true);
+      setStep(5);
     } catch (error) {
-      Alert.alert('Error', 'Something went wrong. Try again.');
+      console.error('Payment error:', error);
+      Alert.alert('Payment Failed', 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -204,47 +237,97 @@ export default function SubscribeScreen() {
           maxLength={5}
         />
       </View>
-      
-      {selectedPlan && (
-        <View style={styles.summary}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{PLANS.find(p => p.key === selectedPlan)?.tees} tee/mo • {selectedSize}</Text>
-            <Text style={styles.summaryPrice}>${PLANS.find(p => p.key === selectedPlan)?.price}/mo</Text>
-          </View>
-        </View>
-      )}
     </KeyboardAvoidingView>
   );
 
-  const renderStep4 = () => (
-    <View style={styles.successContainer}>
-      <View style={styles.successIcon}>
-        <Ionicons name="checkmark-circle" size={80} color="#00D4AA" />
-      </View>
-      <Text style={styles.successTitle}>You're in!</Text>
-      <Text style={styles.successText}>Your first surprise drops soon</Text>
-      
-      <View style={styles.successDetails}>
-        <View style={styles.successRow}>
-          <Ionicons name="shirt" size={22} color="#FF3366" />
-          <Text style={styles.successDetailText}>
-            {PLANS.find(p => p.key === selectedPlan)?.tees} tee{PLANS.find(p => p.key === selectedPlan)?.tees! > 1 ? 's' : ''}/month
-          </Text>
+  const renderStep4 = () => {
+    const plan = PLANS.find(p => p.key === selectedPlan);
+    return (
+      <View style={styles.stepContent}>
+        <Text style={styles.stepTitle}>Confirm & Pay</Text>
+        
+        <View style={styles.orderCard}>
+          <View style={styles.orderHeader}>
+            <Ionicons name="shirt" size={32} color="#FF3366" />
+            <View style={styles.orderInfo}>
+              <Text style={styles.orderPlanName}>{plan?.name} Plan</Text>
+              <Text style={styles.orderDetails}>{plan?.tees} tee{plan?.tees! > 1 ? 's' : ''}/month • Size {selectedSize}</Text>
+            </View>
+          </View>
+          
+          <View style={styles.orderDivider} />
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderLabel}>Shipping to</Text>
+            <Text style={styles.orderValue}>{city}, {state}</Text>
+          </View>
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderLabel}>Email</Text>
+            <Text style={styles.orderValue}>{email}</Text>
+          </View>
+          
+          <View style={styles.orderDivider} />
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderTotalLabel}>Monthly Total</Text>
+            <Text style={styles.orderTotalPrice}>${plan?.price}</Text>
+          </View>
         </View>
-        <View style={styles.successRow}>
-          <Ionicons name="resize" size={22} color="#7C4DFF" />
-          <Text style={styles.successDetailText}>Size {selectedSize}</Text>
+        
+        <View style={styles.secureNote}>
+          <Ionicons name="lock-closed" size={16} color="#00D4AA" />
+          <Text style={styles.secureNoteText}>Secure payment powered by Stripe</Text>
         </View>
       </View>
-      
-      <TouchableOpacity 
-        style={styles.doneButton}
-        onPress={() => { setStep(1); setSelectedPlan(null); }}
-      >
-        <Text style={styles.doneButtonText}>Done</Text>
-      </TouchableOpacity>
-    </View>
-  );
+    );
+  };
+
+  const renderStep5 = () => {
+    const plan = PLANS.find(p => p.key === selectedPlan);
+    return (
+      <View style={styles.successContainer}>
+        <View style={styles.successIcon}>
+          <Ionicons name="checkmark-circle" size={80} color="#00D4AA" />
+        </View>
+        <Text style={styles.successTitle}>You're in!</Text>
+        <Text style={styles.successText}>Your first surprise drops soon</Text>
+        
+        <View style={styles.successDetails}>
+          <View style={styles.successRow}>
+            <Ionicons name="shirt" size={22} color="#FF3366" />
+            <Text style={styles.successDetailText}>
+              {plan?.tees} tee{plan?.tees! > 1 ? 's' : ''}/month
+            </Text>
+          </View>
+          <View style={styles.successRow}>
+            <Ionicons name="resize" size={22} color="#7C4DFF" />
+            <Text style={styles.successDetailText}>Size {selectedSize}</Text>
+          </View>
+          <View style={styles.successRow}>
+            <Ionicons name="mail" size={22} color="#00D4AA" />
+            <Text style={styles.successDetailText}>Confirmation sent to {email}</Text>
+          </View>
+        </View>
+        
+        <TouchableOpacity 
+          style={styles.doneButton}
+          onPress={resetForm}
+        >
+          <Text style={styles.doneButtonText}>Done</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const getButtonText = () => {
+    if (loading) return 'Processing...';
+    switch (step) {
+      case 3: return 'Review Order';
+      case 4: return `Pay $${PLANS.find(p => p.key === selectedPlan)?.price}`;
+      default: return 'Next';
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -252,9 +335,9 @@ export default function SubscribeScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           {/* Header */}
           <View style={styles.header}>
-            {step < 4 && (
+            {step < 5 && (
               <View style={styles.progressBar}>
-                {[1, 2, 3].map((s) => (
+                {[1, 2, 3, 4].map((s) => (
                   <View
                     key={s}
                     style={[
@@ -271,8 +354,9 @@ export default function SubscribeScreen() {
           {step === 2 && renderStep2()}
           {step === 3 && renderStep3()}
           {step === 4 && renderStep4()}
+          {step === 5 && renderStep5()}
 
-          {step < 4 && (
+          {step < 5 && (
             <View style={styles.footer}>
               {step > 1 && (
                 <TouchableOpacity style={styles.backButton} onPress={() => setStep(step - 1)}>
@@ -286,15 +370,14 @@ export default function SubscribeScreen() {
                 activeOpacity={0.9}
               >
                 <LinearGradient
-                  colors={['#FF3366', '#FF6B6B']}
+                  colors={step === 4 ? ['#00D4AA', '#00B894'] : ['#FF3366', '#FF6B6B']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.continueGradient}
                 >
-                  <Text style={styles.continueText}>
-                    {loading ? 'Processing...' : step === 3 ? 'Subscribe' : 'Next'}
-                  </Text>
-                  {!loading && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
+                  {step === 4 && <Ionicons name="lock-closed" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />}
+                  <Text style={styles.continueText}>{getButtonText()}</Text>
+                  {!loading && step < 4 && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -453,27 +536,69 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
   },
-  summary: {
-    marginTop: 24,
-    padding: 20,
+  orderCard: {
     backgroundColor: '#151515',
-    borderRadius: 16,
+    borderRadius: 20,
+    padding: 24,
     borderWidth: 1,
     borderColor: '#222',
   },
-  summaryRow: {
+  orderHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  orderInfo: {
+    marginLeft: 16,
+  },
+  orderPlanName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  orderDetails: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+  },
+  orderDivider: {
+    height: 1,
+    backgroundColor: '#222',
+    marginVertical: 16,
+  },
+  orderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    marginBottom: 12,
   },
-  summaryLabel: {
-    fontSize: 15,
-    color: '#999',
+  orderLabel: {
+    fontSize: 14,
+    color: '#666',
   },
-  summaryPrice: {
-    fontSize: 18,
-    fontWeight: '700',
+  orderValue: {
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  orderTotalLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  orderTotalPrice: {
+    fontSize: 24,
+    fontWeight: '800',
     color: '#00D4AA',
+  },
+  secureNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 20,
+  },
+  secureNoteText: {
+    fontSize: 13,
+    color: '#666',
   },
   footer: {
     flexDirection: 'row',
