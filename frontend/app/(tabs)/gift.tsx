@@ -230,11 +230,70 @@ export default function GiftScreen() {
           multiline
           numberOfLines={3}
         />
+        <TextInput
+          style={styles.input}
+          value={senderEmail}
+          onChangeText={setSenderEmail}
+          placeholder="Your email (for receipt)"
+          placeholderTextColor="#444"
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
       </View>
     </KeyboardAvoidingView>
   );
 
   const renderStep4 = () => {
+    const plan = GIFT_PLANS.find(p => p.key === selectedPlan);
+    return (
+      <View style={styles.stepContent}>
+        <Text style={styles.stepTitle}>Confirm & Pay</Text>
+        
+        <View style={styles.orderCard}>
+          <View style={styles.orderHeader}>
+            <Ionicons name="gift" size={32} color={plan?.color} />
+            <View style={styles.orderInfo}>
+              <Text style={styles.orderPlanName}>{plan?.months} Month Gift</Text>
+              <Text style={styles.orderDetails}>{plan?.tees} tees • Size {selectedSize}</Text>
+            </View>
+          </View>
+          
+          <View style={styles.orderDivider} />
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderLabel}>For</Text>
+            <Text style={styles.orderValue}>{recipientName}</Text>
+          </View>
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderLabel}>From</Text>
+            <Text style={styles.orderValue}>{senderName}</Text>
+          </View>
+          
+          <View style={styles.orderDivider} />
+          
+          <View style={styles.orderRow}>
+            <Text style={styles.orderTotalLabel}>Total</Text>
+            <Text style={styles.orderTotalPrice}>${plan?.price}</Text>
+          </View>
+        </View>
+        
+        <View style={styles.secureNote}>
+          <Ionicons name="lock-closed" size={16} color="#00D4AA" />
+          <Text style={styles.secureNoteText}>Secure payment via Stripe</Text>
+        </View>
+
+        {loading && (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#7C4DFF" />
+            <Text style={styles.loadingText}>Opening payment...</Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  const renderStep5 = () => {
     const plan = GIFT_PLANS.find(p => p.key === selectedPlan);
     return (
       <View style={styles.successContainer}>
@@ -261,6 +320,7 @@ export default function GiftScreen() {
             setSelectedPlan(null);
             setRecipientName('');
             setSenderName('');
+            setSenderEmail('');
             setMessage('');
             setGiftCode('');
           }}
@@ -271,14 +331,23 @@ export default function GiftScreen() {
     );
   };
 
+  const getButtonText = () => {
+    if (loading) return 'Opening Stripe...';
+    if (step === 4) {
+      const plan = GIFT_PLANS.find(p => p.key === selectedPlan);
+      return `Pay $${plan?.price}`;
+    }
+    return 'Next';
+  };
+
   return (
     <View style={styles.container}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <View style={styles.header}>
-            {step < 4 && (
+            {step < 5 && (
               <View style={styles.progressBar}>
-                {[1, 2, 3].map((s) => (
+                {[1, 2, 3, 4].map((s) => (
                   <View
                     key={s}
                     style={[
@@ -295,8 +364,9 @@ export default function GiftScreen() {
           {step === 2 && renderStep2()}
           {step === 3 && renderStep3()}
           {step === 4 && renderStep4()}
+          {step === 5 && renderStep5()}
 
-          {step < 4 && (
+          {step < 5 && (
             <View style={styles.footer}>
               {step > 1 && (
                 <TouchableOpacity style={styles.backButton} onPress={() => setStep(step - 1)}>
