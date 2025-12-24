@@ -640,4 +640,78 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
   },
+  // Payment confirmation styles
+  orderCard: {
+    backgroundColor: '#151515',
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: '#222',
+  },
+  orderHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  orderInfo: {
+    marginLeft: 16,
+  },
+  orderPlanName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  orderDetails: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+  },
+  orderDivider: {
+    height: 1,
+    backgroundColor: '#222',
+    marginVertical: 16,
+  },
+  orderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  orderLabel: {
+    fontSize: 14,
+    color: '#666',
+  },
+  orderValue: {
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  orderTotalLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  orderTotalPrice: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#00D4AA',
+  },
+  secureNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 20,
+  },
+  secureNoteText: {
+    fontSize: 13,
+    color: '#666',
+  },
+  loadingOverlay: {
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#666',
+    marginTop: 12,
+    fontSize: 14,
+  },
 });
