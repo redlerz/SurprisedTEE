@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Modal, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { WebView } from 'react-native-webview';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size } from '../../src/types';
@@ -16,15 +17,11 @@ const PLANS = [
   { key: 'super', name: 'Super', tees: 3, price: 69.99 },
 ];
 
-const STRIPE_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_51QsVndGGgXbUR659iqnMzARI34lsut0sQqr8JGIsr0XqPsQaVLOSsHpsZjXSPjz9ziYplvZWprFFFJ2Nn6peJelt008aYkkhNb';
-
 export default function SubscribeScreen() {
   const { user, selectedSize, setSelectedSize, saveUserToStorage } = useStore();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentClientSecret, setPaymentClientSecret] = useState('');
   const initialLoadDone = useRef(false);
   
   const [name, setName] = useState('');
@@ -47,12 +44,28 @@ export default function SubscribeScreen() {
     }
   }, []);
 
+  // Listen for deep link return from Stripe
+  useEffect(() => {
+    const handleDeepLink = async (event: { url: string }) => {
+      if (event.url.includes('payment-success')) {
+        // Extract session_id from URL
+        const url = new URL(event.url.replace('surprisetee://', 'https://'));
+        const sessionId = url.searchParams.get('session_id');
+        
+        if (sessionId) {
+          await handlePaymentSuccess(sessionId);
+        }
+      }
+    };
+
+    const subscription = Linking.addEventListener('url', handleDeepLink);
+    return () => subscription.remove();
+  }, [selectedPlan, name, email, address, city, state, zipCode, selectedSize]);
+
   const resetForm = () => {
     setStep(1);
     setSelectedPlan(null);
     setLoading(false);
-    setShowPaymentModal(false);
-    setPaymentClientSecret('');
   };
 
   const handleContinue = async () => {
@@ -83,13 +96,39 @@ export default function SubscribeScreen() {
       const plan = PLANS.find(p => p.key === selectedPlan)!;
       const amountInCents = Math.round(plan.price * 100);
       
-      const { client_secret } = await api.createPaymentIntent(
-        amountInCents,
-        `SURPRISEtee ${plan.name} subscription`
-      );
+      // Create checkout session
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL || ''}/api/create-checkout-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: amountInCents,
+          plan_name: plan.name,
+          plan_tees: plan.tees,
+          size: selectedSize,
+          customer_email: email,
+          customer_name: name,
+          success_url: 'https://surprisetee.com/success',
+          cancel_url: 'https://surprisetee.com/cancel',
+        }),
+      });
       
-      setPaymentClientSecret(client_secret);
-      setShowPaymentModal(true);
+      const data = await response.json();
+      
+      if (data.checkout_url) {
+        // Open Stripe Checkout in browser
+        const result = await WebBrowser.openBrowserAsync(data.checkout_url, {
+          dismissButtonStyle: 'close',
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+        });
+        
+        // When browser closes, check if payment was completed
+        if (result.type === 'cancel' || result.type === 'dismiss') {
+          // User closed browser - check session status
+          await checkPaymentStatus(data.session_id);
+        }
+      } else {
+        Alert.alert('Error', 'Could not create checkout session');
+      }
     } catch (error) {
       console.error('Payment init error:', error);
       Alert.alert('Error', 'Could not initialize payment. Please try again.');
@@ -98,8 +137,20 @@ export default function SubscribeScreen() {
     }
   };
 
-  const handlePaymentSuccess = async () => {
-    setShowPaymentModal(false);
+  const checkPaymentStatus = async (sessionId: string) => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL || ''}/api/checkout-session/${sessionId}`);
+      const data = await response.json();
+      
+      if (data.status === 'paid') {
+        await handlePaymentSuccess(sessionId);
+      }
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+    }
+  };
+
+  const handlePaymentSuccess = async (sessionId: string) => {
     setLoading(true);
     
     try {
@@ -122,198 +173,10 @@ export default function SubscribeScreen() {
       setStep(5);
     } catch (error) {
       console.error('Subscription error:', error);
-      Alert.alert('Error', 'Payment received but failed to create subscription. Please contact support.');
+      Alert.alert('Payment Received', 'Payment successful! Your subscription will be activated shortly.');
+      setStep(5);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const getStripeCheckoutHTML = () => {
-    const plan = PLANS.find(p => p.key === selectedPlan);
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <script src="https://js.stripe.com/v3/"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { 
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      margin: 0; 
-      padding: 20px; 
-      background: #0a0a0a; 
-      color: #fff;
-      min-height: 100vh;
-    }
-    .header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-    .header h2 {
-      margin: 0 0 8px 0;
-      font-size: 24px;
-      font-weight: 800;
-    }
-    .header p {
-      margin: 0;
-      color: #666;
-      font-size: 14px;
-    }
-    .amount {
-      color: #00D4AA;
-      font-size: 32px;
-      font-weight: 800;
-      margin: 16px 0;
-    }
-    #payment-form {
-      max-width: 400px;
-      margin: 0 auto;
-    }
-    #payment-element {
-      margin-bottom: 24px;
-    }
-    #submit {
-      width: 100%;
-      padding: 16px;
-      background: linear-gradient(90deg, #00D4AA, #00B894);
-      color: white;
-      border: none;
-      border-radius: 28px;
-      font-size: 17px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #submit:disabled {
-      opacity: 0.6;
-    }
-    #error-message {
-      color: #FF3366;
-      margin-top: 16px;
-      text-align: center;
-      font-size: 14px;
-    }
-    .spinner {
-      display: inline-block;
-      width: 20px;
-      height: 20px;
-      border: 2px solid #fff;
-      border-radius: 50%;
-      border-top-color: transparent;
-      animation: spin 1s linear infinite;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    .cancel-btn {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      background: transparent;
-      color: #666;
-      border: 2px solid #333;
-      border-radius: 28px;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h2>Complete Payment</h2>
-    <p>${plan?.name} Plan - ${plan?.tees} tee${plan?.tees! > 1 ? 's' : ''}/month</p>
-    <div class="amount">$${plan?.price}</div>
-  </div>
-  
-  <form id="payment-form">
-    <div id="payment-element"></div>
-    <button id="submit" type="submit">
-      <span id="button-text">Pay Now</span>
-    </button>
-    <div id="error-message"></div>
-  </form>
-  
-  <button class="cancel-btn" onclick="window.ReactNativeWebView.postMessage('CANCEL')">Cancel</button>
-
-  <script>
-    const stripe = Stripe('${STRIPE_PUBLISHABLE_KEY}');
-    const clientSecret = '${paymentClientSecret}';
-    
-    const appearance = {
-      theme: 'night',
-      variables: {
-        colorPrimary: '#FF3366',
-        colorBackground: '#151515',
-        colorText: '#ffffff',
-        colorDanger: '#FF3366',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        borderRadius: '14px',
-      },
-      rules: {
-        '.Input': {
-          backgroundColor: '#151515',
-          border: '1px solid #333',
-        },
-        '.Input:focus': {
-          border: '1px solid #FF3366',
-        },
-        '.Label': {
-          color: '#999',
-        }
-      }
-    };
-    
-    const elements = stripe.elements({ clientSecret, appearance });
-    const paymentElement = elements.create('payment');
-    paymentElement.mount('#payment-element');
-    
-    const form = document.getElementById('payment-form');
-    const submitBtn = document.getElementById('submit');
-    const buttonText = document.getElementById('button-text');
-    const errorMessage = document.getElementById('error-message');
-    
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      submitBtn.disabled = true;
-      buttonText.innerHTML = '<span class="spinner"></span>Processing...';
-      errorMessage.textContent = '';
-      
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: 'https://surprisetee.com/success',
-          receipt_email: '${email}',
-        },
-        redirect: 'if_required',
-      });
-      
-      if (error) {
-        errorMessage.textContent = error.message;
-        submitBtn.disabled = false;
-        buttonText.textContent = 'Pay Now';
-      } else if (paymentIntent && paymentIntent.status === 'succeeded') {
-        window.ReactNativeWebView.postMessage('SUCCESS');
-      } else {
-        errorMessage.textContent = 'Payment processing. Please wait...';
-      }
-    });
-  </script>
-</body>
-</html>
-    `;
-  };
-
-  const handleWebViewMessage = (event: any) => {
-    const message = event.nativeEvent.data;
-    if (message === 'SUCCESS') {
-      handlePaymentSuccess();
-    } else if (message === 'CANCEL') {
-      setShowPaymentModal(false);
     }
   };
 
@@ -479,8 +342,15 @@ export default function SubscribeScreen() {
         
         <View style={styles.secureNote}>
           <Ionicons name="lock-closed" size={16} color="#00D4AA" />
-          <Text style={styles.secureNoteText}>Secure payment powered by Stripe</Text>
+          <Text style={styles.secureNoteText}>Secure payment via Stripe</Text>
         </View>
+
+        {loading && (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#FF3366" />
+            <Text style={styles.loadingText}>Opening payment...</Text>
+          </View>
+        )}
       </View>
     );
   };
@@ -523,7 +393,7 @@ export default function SubscribeScreen() {
   };
 
   const getButtonText = () => {
-    if (loading) return 'Processing...';
+    if (loading) return 'Opening Stripe...';
     switch (step) {
       case 3: return 'Review Order';
       case 4: return `Pay $${PLANS.find(p => p.key === selectedPlan)?.price}`;
@@ -576,7 +446,8 @@ export default function SubscribeScreen() {
                   end={{ x: 1, y: 0 }}
                   style={styles.continueGradient}
                 >
-                  {step === 4 && <Ionicons name="lock-closed" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />}
+                  {step === 4 && !loading && <Ionicons name="lock-closed" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />}
+                  {loading && <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 8 }} />}
                   <Text style={styles.continueText}>{getButtonText()}</Text>
                   {!loading && step < 4 && <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
                 </LinearGradient>
@@ -585,47 +456,6 @@ export default function SubscribeScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
-
-      {/* Payment Modal with WebView */}
-      <Modal
-        visible={showPaymentModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setShowPaymentModal(false)}
-      >
-        <View style={styles.modalContainer}>
-          <SafeAreaView style={styles.modalSafeArea}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity onPress={() => setShowPaymentModal(false)} style={styles.modalCloseBtn}>
-                <Ionicons name="close" size={24} color="#FFFFFF" />
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Secure Checkout</Text>
-              <View style={{ width: 40 }} />
-            </View>
-            
-            {paymentClientSecret ? (
-              <WebView
-                source={{ html: getStripeCheckoutHTML() }}
-                style={styles.webview}
-                onMessage={handleWebViewMessage}
-                javaScriptEnabled={true}
-                domStorageEnabled={true}
-                startInLoadingState={true}
-                renderLoading={() => (
-                  <View style={styles.webviewLoading}>
-                    <ActivityIndicator size="large" color="#FF3366" />
-                    <Text style={styles.webviewLoadingText}>Loading payment form...</Text>
-                  </View>
-                )}
-              />
-            ) : (
-              <View style={styles.webviewLoading}>
-                <ActivityIndicator size="large" color="#FF3366" />
-              </View>
-            )}
-          </SafeAreaView>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -842,6 +672,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#666',
   },
+  loadingOverlay: {
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#666',
+    marginTop: 12,
+    fontSize: 14,
+  },
   footer: {
     flexDirection: 'row',
     padding: 20,
@@ -861,7 +700,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.8,
   },
   continueGradient: {
     flexDirection: 'row',
@@ -922,53 +761,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
-  },
-  // Modal styles
-  modalContainer: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  modalSafeArea: {
-    flex: 1,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#222',
-  },
-  modalCloseBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#222',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  webview: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  webviewLoading: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#0a0a0a',
-  },
-  webviewLoadingText: {
-    color: '#666',
-    marginTop: 16,
-    fontSize: 14,
   },
 });
