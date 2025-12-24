@@ -124,7 +124,7 @@ SUBSCRIPTION_PLANS = {
     "starter": {
         "name": "Starter",
         "tees_per_month": 1,
-        "price": 24.99,
+        "price": 29.99,
         "description": "1 surprise tee every month"
     },
     "regular": {
@@ -136,7 +136,7 @@ SUBSCRIPTION_PLANS = {
     "super": {
         "name": "Super Fan",
         "tees_per_month": 3,
-        "price": 59.99,
+        "price": 69.99,
         "description": "3 surprise tees every month"
     }
 }
@@ -153,7 +153,7 @@ GIFT_PLANS = {
         "name": "6 Month Gift",
         "months": 6,
         "tees_total": 6,
-        "price": 139.99,
+        "price": 149.99,
         "description": "6 months of surprises (1 tee/month)"
     },
     "12_month": {
@@ -165,7 +165,7 @@ GIFT_PLANS = {
     }
 }
 
-SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
+SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
 # ============ API ENDPOINTS ============
 
