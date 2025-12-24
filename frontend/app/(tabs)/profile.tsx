@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
-import { Button } from '../../src/components/Button';
-import { SizeSelector } from '../../src/components/SizeSelector';
 import { Size, Subscription } from '../../src/types';
+
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 export default function ProfileScreen() {
   const { user, clearUser, saveUserToStorage, selectedSize, setSelectedSize, subscriptions, setSubscriptions } = useStore();
@@ -15,7 +16,6 @@ export default function ProfileScreen() {
   const [redeemCode, setRedeemCode] = useState('');
   const [showRedeem, setShowRedeem] = useState(false);
   
-  // Edit form
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
@@ -31,9 +31,7 @@ export default function ProfileScreen() {
       setCity(user.city || '');
       setState(user.state || '');
       setZipCode(user.zip_code || '');
-      if (user.preferred_size) {
-        setSelectedSize(user.preferred_size as Size);
-      }
+      if (user.preferred_size) setSelectedSize(user.preferred_size as Size);
       loadSubscriptions();
     }
   }, [user]);
@@ -50,25 +48,16 @@ export default function ProfileScreen() {
 
   const handleSave = async () => {
     if (!user) return;
-    
     setLoading(true);
     try {
       const updatedUser = await api.updateUser(user.id, {
-        name,
-        email,
-        address_line1: address,
-        city,
-        state,
-        zip_code: zipCode,
-        preferred_size: selectedSize,
+        name, email, address_line1: address, city, state, zip_code: zipCode, preferred_size: selectedSize,
       }) as any;
-      
       await saveUserToStorage(updatedUser);
       setEditing(false);
-      Alert.alert('Success', 'Profile updated successfully!');
+      Alert.alert('Saved', 'Profile updated!');
     } catch (error) {
-      console.error('Error updating profile:', error);
-      Alert.alert('Error', 'Failed to update profile.');
+      Alert.alert('Error', 'Failed to update.');
     } finally {
       setLoading(false);
     }
@@ -76,555 +65,479 @@ export default function ProfileScreen() {
 
   const handleRedeem = async () => {
     if (!user || !redeemCode.trim()) {
-      Alert.alert('Enter Code', 'Please enter a gift card code.');
+      Alert.alert('Enter code', 'Enter a gift card code.');
       return;
     }
-    
     setLoading(true);
     try {
       await api.redeemGiftCard(redeemCode.trim(), user.id);
-      Alert.alert('Success!', 'Gift card redeemed successfully! Your subscription is now active.');
+      Alert.alert('Redeemed!', 'Your subscription is now active.');
       setRedeemCode('');
       setShowRedeem(false);
       loadSubscriptions();
     } catch (error: any) {
-      console.error('Redeem error:', error);
-      Alert.alert('Error', error.message || 'Invalid or already redeemed gift card.');
+      Alert.alert('Error', 'Invalid or used code.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log Out', style: 'destructive', onPress: clearUser },
-      ]
-    );
-  };
-
   if (!user) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>Profile</Text>
-          </View>
-          
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <Ionicons name="person-circle" size={80} color="#E0E0E0" />
-            </View>
-            <Text style={styles.emptyTitle}>No Account Yet</Text>
-            <Text style={styles.emptyText}>
-              Subscribe to a plan or redeem a gift card to create your profile.
-            </Text>
-            
-            {/* Redeem Gift Card Section */}
-            <View style={styles.redeemSection}>
-              <Text style={styles.redeemTitle}>Have a Gift Card?</Text>
-              <View style={styles.redeemInputRow}>
+      <View style={styles.container}>
+        <SafeAreaView edges={['top']} style={styles.safeArea}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIconBg}>
+                <Ionicons name="person" size={50} color="#333" />
+              </View>
+              <Text style={styles.emptyTitle}>No account yet</Text>
+              <Text style={styles.emptyText}>Subscribe or redeem a gift to get started</Text>
+              
+              <View style={styles.redeemSection}>
+                <Text style={styles.redeemTitle}>Have a gift code?</Text>
                 <TextInput
                   style={styles.redeemInput}
                   value={redeemCode}
                   onChangeText={setRedeemCode}
-                  placeholder="Enter gift code"
-                  placeholderTextColor="#999"
+                  placeholder="TEE-XXXXXXXX"
+                  placeholderTextColor="#444"
                   autoCapitalize="characters"
                 />
+                <TouchableOpacity style={styles.redeemButton} onPress={() => Alert.alert('Subscribe first', 'Create an account by subscribing first.')}>
+                  <LinearGradient
+                    colors={['#7C4DFF', '#448AFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.redeemGradient}
+                  >
+                    <Text style={styles.redeemButtonText}>Redeem</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
               </View>
-              <Button
-                title="Redeem Gift Card"
-                onPress={() => {
-                  if (!redeemCode.trim()) {
-                    Alert.alert('Enter Code', 'Please enter a gift card code.');
-                    return;
-                  }
-                  Alert.alert(
-                    'Create Account',
-                    'To redeem a gift card, please subscribe first or enter your email.',
-                    [{ text: 'OK' }]
-                  );
-                }}
-                variant="secondary"
-              />
             </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Profile</Text>
-          {!editing && (
-            <TouchableOpacity onPress={() => setEditing(true)} style={styles.editButton}>
-              <Ionicons name="pencil" size={20} color="#1A1A2E" />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Profile Info */}
-        <View style={styles.section}>
+    <View style={styles.container}>
+      <SafeAreaView edges={['top']} style={styles.safeArea}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          {/* Profile Header */}
           <View style={styles.profileHeader}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {name.charAt(0).toUpperCase() || 'U'}
-              </Text>
+              <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
             </View>
-            <View style={styles.profileInfo}>
-              <Text style={styles.profileName}>{name}</Text>
-              <Text style={styles.profileEmail}>{email}</Text>
-            </View>
+            <Text style={styles.profileName}>{name}</Text>
+            <Text style={styles.profileEmail}>{email}</Text>
+            
+            {!editing && (
+              <TouchableOpacity style={styles.editButton} onPress={() => setEditing(true)}>
+                <Ionicons name="pencil" size={18} color="#FFFFFF" />
+                <Text style={styles.editButtonText}>Edit</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {editing ? (
-            <View style={styles.editForm}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Your name"
-                  placeholderTextColor="#999"
-                />
+            <View style={styles.editSection}>
+              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#444" />
+              <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor="#444" keyboardType="email-address" autoCapitalize="none" />
+              <TextInput style={styles.input} value={address} onChangeText={setAddress} placeholder="Address" placeholderTextColor="#444" />
+              <View style={styles.row}>
+                <TextInput style={[styles.input, { flex: 2 }]} value={city} onChangeText={setCity} placeholder="City" placeholderTextColor="#444" />
+                <TextInput style={[styles.input, { flex: 1, marginLeft: 12 }]} value={state} onChangeText={setState} placeholder="ST" placeholderTextColor="#444" maxLength={2} />
+              </View>
+              <TextInput style={[styles.input, { width: 120 }]} value={zipCode} onChangeText={setZipCode} placeholder="ZIP" placeholderTextColor="#444" keyboardType="number-pad" maxLength={5} />
+              
+              <Text style={styles.sectionLabel}>Size</Text>
+              <View style={styles.sizesRow}>
+                {SIZES.map((size) => (
+                  <TouchableOpacity
+                    key={size}
+                    style={[styles.sizeChip, selectedSize === size && styles.sizeChipSelected]}
+                    onPress={() => setSelectedSize(size)}
+                  >
+                    <Text style={[styles.sizeChipText, selectedSize === size && styles.sizeChipTextSelected]}>{size}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
               
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="Email"
-                  placeholderTextColor="#999"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Address</Text>
-                <TextInput
-                  style={styles.input}
-                  value={address}
-                  onChangeText={setAddress}
-                  placeholder="Street address"
-                  placeholderTextColor="#999"
-                />
-              </View>
-
-              <View style={styles.row}>
-                <View style={[styles.inputGroup, { flex: 2 }]}>
-                  <Text style={styles.inputLabel}>City</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={city}
-                    onChangeText={setCity}
-                    placeholder="City"
-                    placeholderTextColor="#999"
-                  />
-                </View>
-                <View style={[styles.inputGroup, { flex: 1, marginLeft: 12 }]}>
-                  <Text style={styles.inputLabel}>State</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={state}
-                    onChangeText={setState}
-                    placeholder="ST"
-                    placeholderTextColor="#999"
-                    maxLength={2}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>ZIP Code</Text>
-                <TextInput
-                  style={styles.input}
-                  value={zipCode}
-                  onChangeText={setZipCode}
-                  placeholder="ZIP"
-                  placeholderTextColor="#999"
-                  keyboardType="number-pad"
-                  maxLength={5}
-                />
-              </View>
-
-              <SizeSelector
-                selectedSize={selectedSize}
-                onSelect={setSelectedSize}
-              />
-
-              <View style={styles.editButtons}>
-                <Button
-                  title="Cancel"
-                  onPress={() => setEditing(false)}
-                  variant="outline"
-                  style={{ flex: 1, marginRight: 12 }}
-                />
-                <Button
-                  title="Save"
-                  onPress={handleSave}
-                  loading={loading}
-                  style={{ flex: 1 }}
-                />
+              <View style={styles.editActions}>
+                <TouchableOpacity style={styles.cancelButton} onPress={() => setEditing(false)}>
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={loading}>
+                  <LinearGradient colors={['#FF3366', '#FF6B6B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveGradient}>
+                    <Text style={styles.saveButtonText}>{loading ? 'Saving...' : 'Save'}</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
               </View>
             </View>
           ) : (
-            <View style={styles.detailsList}>
-              <View style={styles.detailItem}>
-                <Ionicons name="location" size={20} color="#666" />
-                <Text style={styles.detailText}>
-                  {address ? `${address}, ${city}, ${state} ${zipCode}` : 'No address saved'}
-                </Text>
-              </View>
-              <View style={styles.detailItem}>
-                <Ionicons name="resize" size={20} color="#666" />
-                <Text style={styles.detailText}>Size: {selectedSize}</Text>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {/* Subscriptions */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>My Subscriptions</Text>
-          
-          {subscriptions.length > 0 ? (
-            subscriptions.map((sub) => (
-              <View key={sub.id} style={styles.subscriptionCard}>
-                <View style={styles.subscriptionHeader}>
-                  <Ionicons name="shirt" size={24} color="#1A1A2E" />
-                  <View style={styles.subscriptionInfo}>
-                    <Text style={styles.subscriptionName}>
-                      {sub.plan_name.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} Plan
-                    </Text>
-                    <Text style={styles.subscriptionDetails}>
-                      {sub.tees_per_month} tee(s)/month • Size {sub.size}
-                    </Text>
+            <>
+              {/* Subscriptions */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>SUBSCRIPTIONS</Text>
+                {subscriptions.length > 0 ? (
+                  subscriptions.map((sub) => (
+                    <View key={sub.id} style={styles.subCard}>
+                      <View style={styles.subIconBg}>
+                        <Ionicons name="shirt" size={22} color="#FF3366" />
+                      </View>
+                      <View style={styles.subInfo}>
+                        <Text style={styles.subName}>{sub.tees_per_month} tee{sub.tees_per_month > 1 ? 's' : ''}/mo • {sub.size}</Text>
+                        <Text style={styles.subStatus}>{sub.status}</Text>
+                      </View>
+                      {sub.price_monthly > 0 && (
+                        <Text style={styles.subPrice}>${sub.price_monthly}</Text>
+                      )}
+                    </View>
+                  ))
+                ) : (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyCardText}>No active subscriptions</Text>
                   </View>
-                  <View style={[
-                    styles.statusBadge,
-                    { backgroundColor: sub.status === 'active' ? '#E8F5E9' : '#FFF3E0' }
-                  ]}>
-                    <Text style={[
-                      styles.statusText,
-                      { color: sub.status === 'active' ? '#4CAF50' : '#FF9800' }
-                    ]}>
-                      {sub.status}
-                    </Text>
-                  </View>
-                </View>
-                {sub.price_monthly > 0 && (
-                  <Text style={styles.subscriptionPrice}>
-                    ${sub.price_monthly.toFixed(2)}/month
-                  </Text>
                 )}
               </View>
-            ))
-          ) : (
-            <View style={styles.noSubs}>
-              <Text style={styles.noSubsText}>No active subscriptions</Text>
-            </View>
+
+              {/* Redeem */}
+              <View style={styles.section}>
+                <TouchableOpacity style={styles.redeemToggle} onPress={() => setShowRedeem(!showRedeem)}>
+                  <Ionicons name="gift" size={22} color="#7C4DFF" />
+                  <Text style={styles.redeemToggleText}>Redeem gift card</Text>
+                  <Ionicons name={showRedeem ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
+                </TouchableOpacity>
+                
+                {showRedeem && (
+                  <View style={styles.redeemForm}>
+                    <TextInput
+                      style={styles.input}
+                      value={redeemCode}
+                      onChangeText={setRedeemCode}
+                      placeholder="TEE-XXXXXXXX"
+                      placeholderTextColor="#444"
+                      autoCapitalize="characters"
+                    />
+                    <TouchableOpacity style={styles.redeemSubmit} onPress={handleRedeem} disabled={loading}>
+                      <Text style={styles.redeemSubmitText}>{loading ? 'Redeeming...' : 'Redeem'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+
+              {/* Logout */}
+              <TouchableOpacity style={styles.logoutButton} onPress={() => Alert.alert('Log out?', '', [{ text: 'Cancel' }, { text: 'Log Out', style: 'destructive', onPress: clearUser }])}>
+                <Ionicons name="log-out" size={20} color="#FF3366" />
+                <Text style={styles.logoutText}>Log out</Text>
+              </TouchableOpacity>
+            </>
           )}
-        </View>
-
-        {/* Redeem Gift Card */}
-        <View style={styles.section}>
-          <TouchableOpacity
-            style={styles.redeemButton}
-            onPress={() => setShowRedeem(!showRedeem)}
-          >
-            <Ionicons name="gift" size={24} color="#FF6B6B" />
-            <Text style={styles.redeemButtonText}>Redeem Gift Card</Text>
-            <Ionicons name={showRedeem ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
-          </TouchableOpacity>
-          
-          {showRedeem && (
-            <View style={styles.redeemForm}>
-              <TextInput
-                style={styles.input}
-                value={redeemCode}
-                onChangeText={setRedeemCode}
-                placeholder="Enter gift card code (e.g., TEE-XXXXXXXX)"
-                placeholderTextColor="#999"
-                autoCapitalize="characters"
-              />
-              <Button
-                title="Redeem"
-                onPress={handleRedeem}
-                loading={loading}
-                variant="secondary"
-                style={{ marginTop: 12 }}
-              />
-            </View>
-          )}
-        </View>
-
-        {/* Logout */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out" size={20} color="#FF5252" />
-            <Text style={styles.logoutText}>Log Out</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#0a0a0a',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 24,
-    paddingBottom: 16,
+  safeArea: {
+    flex: 1,
   },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#1A1A2E',
-  },
-  editButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F5F5F5',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  section: {
-    padding: 24,
-    paddingTop: 0,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1A1A2E',
-    marginBottom: 16,
+  scrollContent: {
+    paddingBottom: 120,
   },
   profileHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    padding: 24,
+    paddingTop: 20,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#1A1A2E',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#FF3366',
     justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 16,
   },
   avatarText: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 36,
+    fontWeight: '800',
     color: '#FFFFFF',
   },
-  profileInfo: {
-    marginLeft: 16,
-  },
   profileName: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#1A1A2E',
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 4,
   },
   profileEmail: {
     fontSize: 14,
     color: '#666',
-    marginTop: 4,
+    marginBottom: 16,
   },
-  detailsList: {
-    gap: 12,
-  },
-  detailItem: {
+  editButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 6,
+    backgroundColor: '#222',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
   },
-  detailText: {
-    fontSize: 15,
-    color: '#333',
-    flex: 1,
-  },
-  editForm: {
-    gap: 12,
-  },
-  inputGroup: {
-    marginBottom: 4,
-  },
-  inputLabel: {
+  editButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    color: '#FFFFFF',
   },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    color: '#1A1A2E',
+  section: {
+    padding: 20,
+    paddingTop: 0,
   },
-  row: {
-    flexDirection: 'row',
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#666',
+    letterSpacing: 2,
+    marginBottom: 16,
   },
-  editButtons: {
-    flexDirection: 'row',
-    marginTop: 16,
-  },
-  subscriptionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E8E8E8',
-  },
-  subscriptionHeader: {
+  subCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#151515',
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#222',
   },
-  subscriptionInfo: {
+  subIconBg: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FF336620',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  subInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 14,
   },
-  subscriptionName: {
-    fontSize: 16,
+  subName: {
+    fontSize: 15,
     fontWeight: '600',
-    color: '#1A1A2E',
+    color: '#FFFFFF',
   },
-  subscriptionDetails: {
+  subStatus: {
     fontSize: 13,
-    color: '#666',
+    color: '#00D4AA',
     marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
     textTransform: 'capitalize',
   },
-  subscriptionPrice: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A1A2E',
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+  subPrice: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
-  noSubs: {
+  emptyCard: {
+    backgroundColor: '#151515',
     padding: 24,
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: 'center',
   },
-  noSubsText: {
+  emptyCardText: {
     fontSize: 14,
     color: '#666',
   },
-  redeemButton: {
+  redeemToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    backgroundColor: '#151515',
     padding: 16,
-    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: '#222',
   },
-  redeemButtonText: {
+  redeemToggleText: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#1A1A2E',
+    color: '#FFFFFF',
   },
   redeemForm: {
-    marginTop: 16,
+    marginTop: 12,
+    gap: 12,
+  },
+  redeemSubmit: {
+    backgroundColor: '#7C4DFF',
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  redeemSubmitText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    padding: 16,
+    padding: 20,
   },
   logoutText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#FF5252',
+    color: '#FF3366',
   },
   emptyState: {
-    padding: 24,
     alignItems: 'center',
+    padding: 24,
+    paddingTop: 60,
   },
-  emptyIcon: {
-    marginBottom: 16,
+  emptyIconBg: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#151515',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
   },
   emptyTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#1A1A2E',
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#FFFFFF',
     marginBottom: 8,
   },
   emptyText: {
     fontSize: 15,
     color: '#666',
-    textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 40,
   },
   redeemSection: {
     width: '100%',
+    backgroundColor: '#151515',
     padding: 24,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: '#222',
   },
   redeemTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#1A1A2E',
+    color: '#FFFFFF',
     marginBottom: 16,
     textAlign: 'center',
-  },
-  redeemInputRow: {
-    marginBottom: 16,
   },
   redeemInput: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#0a0a0a',
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 12,
+    borderColor: '#222',
+    borderRadius: 14,
     padding: 16,
-    fontSize: 16,
-    color: '#1A1A2E',
+    fontSize: 18,
+    color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: 2,
+    marginBottom: 16,
   },
-  bottomPadding: {
-    height: 32,
+  redeemButton: {
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  redeemGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  redeemButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  editSection: {
+    padding: 20,
+    gap: 14,
+  },
+  input: {
+    backgroundColor: '#151515',
+    borderWidth: 1,
+    borderColor: '#222',
+    borderRadius: 14,
+    padding: 16,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  row: {
+    flexDirection: 'row',
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  sizesRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  sizeChip: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: '#222',
+  },
+  sizeChipSelected: {
+    backgroundColor: '#FF3366',
+  },
+  sizeChipText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  sizeChipTextSelected: {
+    color: '#FFFFFF',
+  },
+  editActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#333',
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  saveButton: {
+    flex: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  saveGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });
