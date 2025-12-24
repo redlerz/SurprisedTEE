@@ -82,6 +82,32 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleCancelSubscription = (sub: Subscription) => {
+    Alert.alert(
+      'Cancel Subscription',
+      'Are you sure you want to cancel this subscription? You can resubscribe anytime.',
+      [
+        { text: 'Keep It', style: 'cancel' },
+        { 
+          text: 'Cancel Subscription', 
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            try {
+              await api.updateSubscriptionStatus(sub.id, 'cancelled');
+              Alert.alert('Cancelled', 'Your subscription has been cancelled.');
+              loadSubscriptions();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to cancel subscription.');
+            } finally {
+              setLoading(false);
+            }
+          }
+        },
+      ]
+    );
+  };
+
   if (!user) {
     return (
       <View style={styles.container}>
