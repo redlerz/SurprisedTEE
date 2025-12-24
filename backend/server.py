@@ -484,6 +484,141 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files for downloads
+static_dir = ROOT_DIR / "static" / "downloads"
+if static_dir.exists():
+    app.mount("/downloads", StaticFiles(directory=str(static_dir)), name="downloads")
+
+# Download page for Play Store assets
+@app.get("/api/assets", response_class=HTMLResponse)
+async def get_assets_download_page():
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>SURPRISEtee - Play Store Assets</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { 
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a; 
+                color: #fff; 
+                min-height: 100vh;
+                padding: 40px 20px;
+            }
+            .container { max-width: 800px; margin: 0 auto; }
+            h1 { 
+                font-size: 2.5rem; 
+                margin-bottom: 10px;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .subtitle { color: #666; margin-bottom: 40px; }
+            .section { margin-bottom: 40px; }
+            .section-title { 
+                font-size: 0.9rem; 
+                color: #666; 
+                letter-spacing: 2px;
+                margin-bottom: 20px;
+            }
+            .grid { 
+                display: grid; 
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 20px;
+            }
+            .card {
+                background: #151515;
+                border-radius: 16px;
+                padding: 20px;
+                text-align: center;
+                border: 1px solid #222;
+                transition: all 0.2s;
+            }
+            .card:hover { border-color: #FF3366; transform: translateY(-2px); }
+            .card img { 
+                max-width: 100%; 
+                height: 120px; 
+                object-fit: contain;
+                border-radius: 8px;
+                margin-bottom: 12px;
+            }
+            .card-title { font-size: 0.85rem; color: #999; margin-bottom: 12px; }
+            .btn {
+                display: inline-block;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                color: #fff;
+                padding: 10px 20px;
+                border-radius: 20px;
+                text-decoration: none;
+                font-weight: 600;
+                font-size: 0.85rem;
+            }
+            .btn:hover { opacity: 0.9; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>SURPRISEtee</h1>
+            <p class="subtitle">Play Store Assets - Right-click to save or click to download</p>
+            
+            <div class="section">
+                <h2 class="section-title">APP ICONS</h2>
+                <div class="grid">
+                    <div class="card">
+                        <img src="/downloads/icon.png" alt="App Icon">
+                        <div class="card-title">App Icon (1024x1024)</div>
+                        <a href="/downloads/icon.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/adaptive-icon.png" alt="Adaptive Icon">
+                        <div class="card-title">Adaptive Icon</div>
+                        <a href="/downloads/adaptive-icon.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/splash-icon.png" alt="Splash Icon">
+                        <div class="card-title">Splash Icon</div>
+                        <a href="/downloads/splash-icon.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/feature-graphic.png" alt="Feature Graphic">
+                        <div class="card-title">Feature Graphic</div>
+                        <a href="/downloads/feature-graphic.png" download class="btn">Download</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">PLAY STORE SCREENSHOTS</h2>
+                <div class="grid">
+                    <div class="card">
+                        <img src="/downloads/screenshot_1_home.png" alt="Home Screenshot">
+                        <div class="card-title">Home Screen</div>
+                        <a href="/downloads/screenshot_1_home.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/screenshot_2_plans.png" alt="Plans Screenshot">
+                        <div class="card-title">Subscription Plans</div>
+                        <a href="/downloads/screenshot_2_plans.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/screenshot_3_gift.png" alt="Gift Screenshot">
+                        <div class="card-title">Gift Cards</div>
+                        <a href="/downloads/screenshot_3_gift.png" download class="btn">Download</a>
+                    </div>
+                    <div class="card">
+                        <img src="/downloads/screenshot_4_success.png" alt="Success Screenshot">
+                        <div class="card-title">Success Screen</div>
+                        <a href="/downloads/screenshot_4_success.png" download class="btn">Download</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
