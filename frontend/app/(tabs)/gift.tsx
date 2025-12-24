@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import { api } from '../../src/services/api';
 import { useStore } from '../../src/store/useStore';
 import { Size } from '../../src/types';
@@ -21,6 +22,7 @@ export default function GiftScreen() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [giftCode, setGiftCode] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
   
   const [recipientName, setRecipientName] = useState('');
   const [senderName, setSenderName] = useState('');
@@ -32,14 +34,84 @@ export default function GiftScreen() {
       return;
     }
     if (step === 3) {
-      if (!recipientName || !senderName) {
-        Alert.alert('Missing info', 'Enter names to continue.');
+      if (!recipientName || !senderName || !senderEmail) {
+        Alert.alert('Missing info', 'Enter all required fields to continue.');
         return;
       }
-      await handlePurchase();
+      // Move to payment step
+      setStep(4);
+      return;
+    }
+    if (step === 4) {
+      // Initiate payment
+      await initiatePayment();
       return;
     }
     setStep(step + 1);
+  };
+
+  const initiatePayment = async () => {
+    if (!selectedPlan) return;
+    setLoading(true);
+    
+    try {
+      const plan = GIFT_PLANS.find(p => p.key === selectedPlan)!;
+      const amountInCents = Math.round(plan.price * 100);
+      
+      // Create checkout session for gift card
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL || ''}/api/create-checkout-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: amountInCents,
+          plan_name: `Gift Card - ${plan.months} months`,
+          plan_tees: plan.tees,
+          size: selectedSize,
+          customer_email: senderEmail,
+          customer_name: senderName,
+          is_gift: true,
+          gift_recipient: recipientName,
+          gift_message: message,
+          success_url: 'https://surprisetee.com/gift-success',
+          cancel_url: 'https://surprisetee.com/gift-cancel',
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.checkout_url) {
+        // Open Stripe Checkout in browser
+        const result = await WebBrowser.openBrowserAsync(data.checkout_url, {
+          dismissButtonStyle: 'close',
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+        });
+        
+        // When browser closes, check if payment was completed
+        if (result.type === 'cancel' || result.type === 'dismiss') {
+          await checkPaymentAndCreateGift(data.session_id);
+        }
+      } else {
+        Alert.alert('Error', 'Could not create checkout session');
+      }
+    } catch (error) {
+      console.error('Payment init error:', error);
+      Alert.alert('Error', 'Could not initialize payment. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkPaymentAndCreateGift = async (sessionId: string) => {
+    try {
+      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL || ''}/api/checkout-session/${sessionId}`);
+      const data = await response.json();
+      
+      if (data.status === 'paid') {
+        await handlePurchase();
+      }
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+    }
   };
 
   const handlePurchase = async () => {
@@ -57,7 +129,7 @@ export default function GiftScreen() {
         size: selectedSize,
       }) as any;
       setGiftCode(result.code);
-      setStep(4);
+      setStep(5);
     } catch (error) {
       Alert.alert('Error', 'Something went wrong.');
     } finally {
