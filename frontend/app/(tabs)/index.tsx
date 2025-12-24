@@ -5,7 +5,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useStore } from '../../src/store/useStore';
-import { ChatButton } from '../../src/components/ChatButton';
 
 const { width, height } = Dimensions.get('window');
 
