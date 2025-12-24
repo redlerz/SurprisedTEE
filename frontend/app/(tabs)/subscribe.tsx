@@ -404,12 +404,12 @@ const styles = StyleSheet.create({
   sizesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
   },
   sizeButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#151515',
     justifyContent: 'center',
     alignItems: 'center',
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3366',
   },
   sizeText: {
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: '700',
     color: '#666',
   },
