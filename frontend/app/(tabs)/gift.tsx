@@ -7,12 +7,12 @@ import { api } from '../../src/services/api';
 import { useStore } from '../../src/store/useStore';
 import { Size } from '../../src/types';
 
-const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
 const GIFT_PLANS = [
-  { key: '3_month', months: 3, tees: 3, price: 74.99, color: '#00D4AA' },
-  { key: '6_month', months: 6, tees: 6, price: 139.99, color: '#7C4DFF' },
-  { key: '12_month', months: 12, tees: 12, price: 249.99, color: '#FF3366' },
+  { key: '3_month', months: 3, tees: 3, price: 74.99, color: '#00D4AA', desc: '1 tee every month' },
+  { key: '6_month', months: 6, tees: 6, price: 149.99, color: '#7C4DFF', desc: '1 tee every month' },
+  { key: '12_month', months: 12, tees: 12, price: 249.99, color: '#FF3366', desc: '1 tee every month' },
 ];
 
 export default function GiftScreen() {
