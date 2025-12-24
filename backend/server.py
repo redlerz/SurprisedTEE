@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime
-
+import stripe
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -17,40 +17,343 @@ load_dotenv(ROOT_DIR / '.env')
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[os.environ.get('DB_NAME', 'tee_surprise')]
 
-# Create the main app without a prefix
-app = FastAPI()
+# Stripe configuration (Test Mode)
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_placeholder')
+
+# Create the main app
+app = FastAPI(title="Tee Surprise API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
+# ============ MODELS ============
+
+class UserBase(BaseModel):
+    email: str
+    name: str
+    phone: Optional[str] = None
+    address_line1: Optional[str] = None
+    address_line2: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    zip_code: Optional[str] = None
+    country: Optional[str] = "US"
+    preferred_size: Optional[str] = "M"
+
+class UserCreate(UserBase):
+    pass
+
+class User(UserBase):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class SubscriptionBase(BaseModel):
+    user_id: str
+    plan_name: str  # "starter", "regular", "super"
+    tees_per_month: int
+    size: str
+    price_monthly: float
 
-# Add your routes to the router instead of directly to app
+class SubscriptionCreate(SubscriptionBase):
+    pass
+
+class Subscription(SubscriptionBase):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    status: str = "active"  # active, paused, cancelled
+    stripe_subscription_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    next_delivery: Optional[datetime] = None
+
+class GiftCardBase(BaseModel):
+    plan_type: str  # "3_month", "6_month", "12_month"
+    months: int
+    price: float
+    recipient_name: Optional[str] = None
+    recipient_email: Optional[str] = None
+    sender_name: Optional[str] = None
+    message: Optional[str] = None
+    size: str = "M"
+
+class GiftCardCreate(GiftCardBase):
+    pass
+
+class GiftCard(GiftCardBase):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    code: str = Field(default_factory=lambda: f"TEE-{uuid.uuid4().hex[:8].upper()}")
+    purchased_at: datetime = Field(default_factory=datetime.utcnow)
+    redeemed: bool = False
+    redeemed_at: Optional[datetime] = None
+    redeemed_by: Optional[str] = None
+
+class OrderBase(BaseModel):
+    user_id: str
+    subscription_id: Optional[str] = None
+    gift_card_id: Optional[str] = None
+    size: str
+    month_number: int = 1
+
+class Order(OrderBase):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    status: str = "preparing"  # preparing, shipped, delivered
+    tracking_number: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    shipped_at: Optional[datetime] = None
+    delivered_at: Optional[datetime] = None
+
+class PaymentIntentRequest(BaseModel):
+    amount: int  # in cents
+    currency: str = "usd"
+    description: Optional[str] = None
+
+class PaymentIntentResponse(BaseModel):
+    client_secret: str
+    payment_intent_id: str
+
+# ============ SUBSCRIPTION PLANS ============
+
+SUBSCRIPTION_PLANS = {
+    "starter": {
+        "name": "Starter",
+        "tees_per_month": 1,
+        "price": 24.99,
+        "description": "1 surprise tee every month"
+    },
+    "regular": {
+        "name": "Regular",
+        "tees_per_month": 2,
+        "price": 44.99,
+        "description": "2 surprise tees every month"
+    },
+    "super": {
+        "name": "Super Fan",
+        "tees_per_month": 3,
+        "price": 59.99,
+        "description": "3 surprise tees every month"
+    }
+}
+
+GIFT_PLANS = {
+    "3_month": {
+        "name": "3 Month Gift",
+        "months": 3,
+        "tees_total": 3,
+        "price": 74.99,
+        "description": "3 months of surprises (1 tee/month)"
+    },
+    "6_month": {
+        "name": "6 Month Gift",
+        "months": 6,
+        "tees_total": 6,
+        "price": 139.99,
+        "description": "6 months of surprises (1 tee/month)"
+    },
+    "12_month": {
+        "name": "12 Month Gift",
+        "months": 12,
+        "tees_total": 12,
+        "price": 249.99,
+        "description": "Full year of surprises (1 tee/month)"
+    }
+}
+
+SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
+
+# ============ API ENDPOINTS ============
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Welcome to Tee Surprise API", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+@api_router.get("/health")
+async def health_check():
+    return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+# Plans endpoints
+@api_router.get("/plans/subscription")
+async def get_subscription_plans():
+    return {"plans": SUBSCRIPTION_PLANS}
+
+@api_router.get("/plans/gift")
+async def get_gift_plans():
+    return {"plans": GIFT_PLANS}
+
+@api_router.get("/sizes")
+async def get_sizes():
+    return {"sizes": SIZES}
+
+# User endpoints
+@api_router.post("/users", response_model=User)
+async def create_user(user_data: UserCreate):
+    # Check if user with email exists
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        # Return existing user
+        return User(**existing)
+    
+    user = User(**user_data.dict())
+    await db.users.insert_one(user.dict())
+    logger.info(f"Created new user: {user.email}")
+    return user
+
+@api_router.get("/users/{user_id}", response_model=User)
+async def get_user(user_id: str):
+    user = await db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(**user)
+
+@api_router.get("/users/email/{email}", response_model=User)
+async def get_user_by_email(email: str):
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(**user)
+
+@api_router.put("/users/{user_id}", response_model=User)
+async def update_user(user_id: str, user_data: UserCreate):
+    result = await db.users.update_one(
+        {"id": user_id},
+        {"$set": user_data.dict()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    updated = await db.users.find_one({"id": user_id})
+    return User(**updated)
+
+# Subscription endpoints
+@api_router.post("/subscriptions", response_model=Subscription)
+async def create_subscription(sub_data: SubscriptionCreate):
+    subscription = Subscription(**sub_data.dict())
+    await db.subscriptions.insert_one(subscription.dict())
+    logger.info(f"Created subscription for user: {sub_data.user_id}")
+    return subscription
+
+@api_router.get("/subscriptions/user/{user_id}", response_model=List[Subscription])
+async def get_user_subscriptions(user_id: str):
+    subs = await db.subscriptions.find({"user_id": user_id}).to_list(100)
+    return [Subscription(**sub) for sub in subs]
+
+@api_router.put("/subscriptions/{sub_id}/status")
+async def update_subscription_status(sub_id: str, status: str):
+    if status not in ["active", "paused", "cancelled"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    result = await db.subscriptions.update_one(
+        {"id": sub_id},
+        {"$set": {"status": status}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    
+    return {"message": f"Subscription status updated to {status}"}
+
+# Gift Card endpoints
+@api_router.post("/gift-cards", response_model=GiftCard)
+async def create_gift_card(gift_data: GiftCardCreate):
+    gift_card = GiftCard(**gift_data.dict())
+    await db.gift_cards.insert_one(gift_card.dict())
+    logger.info(f"Created gift card: {gift_card.code}")
+    return gift_card
+
+@api_router.get("/gift-cards/{code}", response_model=GiftCard)
+async def get_gift_card(code: str):
+    gift = await db.gift_cards.find_one({"code": code.upper()})
+    if not gift:
+        raise HTTPException(status_code=404, detail="Gift card not found")
+    return GiftCard(**gift)
+
+@api_router.post("/gift-cards/redeem")
+async def redeem_gift_card(code: str, user_id: str):
+    gift = await db.gift_cards.find_one({"code": code.upper()})
+    if not gift:
+        raise HTTPException(status_code=404, detail="Gift card not found")
+    
+    if gift.get("redeemed"):
+        raise HTTPException(status_code=400, detail="Gift card already redeemed")
+    
+    # Mark as redeemed
+    await db.gift_cards.update_one(
+        {"code": code.upper()},
+        {
+            "$set": {
+                "redeemed": True,
+                "redeemed_at": datetime.utcnow(),
+                "redeemed_by": user_id
+            }
+        }
+    )
+    
+    # Create subscription from gift card
+    plan = GIFT_PLANS.get(gift["plan_type"])
+    subscription = Subscription(
+        user_id=user_id,
+        plan_name=f"gift_{gift['plan_type']}",
+        tees_per_month=1,
+        size=gift["size"],
+        price_monthly=0,  # Gift - already paid
+        status="active"
+    )
+    await db.subscriptions.insert_one(subscription.dict())
+    
+    logger.info(f"Gift card {code} redeemed by user {user_id}")
+    return {"message": "Gift card redeemed successfully", "subscription_id": subscription.id}
+
+# Order endpoints
+@api_router.get("/orders/user/{user_id}", response_model=List[Order])
+async def get_user_orders(user_id: str):
+    orders = await db.orders.find({"user_id": user_id}).sort("created_at", -1).to_list(100)
+    return [Order(**order) for order in orders]
+
+# Payment endpoints (Stripe)
+@api_router.post("/create-payment-intent", response_model=PaymentIntentResponse)
+async def create_payment_intent(request: PaymentIntentRequest):
+    try:
+        intent = stripe.PaymentIntent.create(
+            amount=request.amount,
+            currency=request.currency,
+            metadata={"description": request.description or "Tee Surprise Purchase"},
+            automatic_payment_methods={"enabled": True},
+        )
+        return PaymentIntentResponse(
+            client_secret=intent.client_secret,
+            payment_intent_id=intent.id
+        )
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+@api_router.post("/confirm-payment")
+async def confirm_payment(payment_intent_id: str, user_id: str, item_type: str, item_id: str):
+    """Confirm payment and activate subscription or gift card"""
+    try:
+        intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+        
+        if intent.status != "succeeded":
+            raise HTTPException(status_code=400, detail="Payment not completed")
+        
+        if item_type == "subscription":
+            await db.subscriptions.update_one(
+                {"id": item_id},
+                {"$set": {"status": "active", "stripe_subscription_id": payment_intent_id}}
+            )
+        elif item_type == "gift_card":
+            # Gift card is already created, just mark it as paid
+            pass
+        
+        return {"message": "Payment confirmed", "status": "success"}
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -62,13 +365,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
