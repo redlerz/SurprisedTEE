@@ -261,57 +261,82 @@ export default function SubscribeScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.stepContent}>
       <Text style={styles.stepTitle}>Ship to?</Text>
       
-      <View style={styles.form}>
-        <TextInput
-          style={styles.input}
-          value={name}
-          onChangeText={setName}
-          placeholder="Name"
-          placeholderTextColor="#444"
-        />
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor="#444"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <TextInput
-          style={styles.input}
-          value={address}
-          onChangeText={setAddress}
-          placeholder="Address"
-          placeholderTextColor="#444"
-        />
-        <View style={styles.row}>
-          <TextInput
-            style={[styles.input, { flex: 2 }]}
-            value={city}
-            onChangeText={setCity}
-            placeholder="City"
-            placeholderTextColor="#444"
-          />
-          <TextInput
-            style={[styles.input, { flex: 1, marginLeft: 12 }]}
-            value={state}
-            onChangeText={setState}
-            placeholder="ST"
-            placeholderTextColor="#444"
-            maxLength={2}
-            autoCapitalize="characters"
-          />
+      {Object.keys(errors).length > 0 && (
+        <View style={styles.errorBanner}>
+          <Ionicons name="alert-circle" size={18} color="#FF3366" />
+          <Text style={styles.errorBannerText}>Please fill in all required fields</Text>
         </View>
-        <TextInput
-          style={[styles.input, { width: 120 }]}
-          value={zipCode}
-          onChangeText={setZipCode}
-          placeholder="ZIP"
-          placeholderTextColor="#444"
-          keyboardType="number-pad"
-          maxLength={5}
-        />
+      )}
+      
+      <View style={styles.form}>
+        <View>
+          <TextInput
+            style={[styles.input, errors.name && styles.inputError]}
+            value={name}
+            onChangeText={(t) => { setName(t); setErrors(e => ({...e, name: false})); }}
+            placeholder="Name *"
+            placeholderTextColor="#444"
+          />
+          {errors.name && <Text style={styles.fieldError}>Name is required</Text>}
+        </View>
+        <View>
+          <TextInput
+            style={[styles.input, errors.email && styles.inputError]}
+            value={email}
+            onChangeText={(t) => { setEmail(t); setErrors(e => ({...e, email: false})); }}
+            placeholder="Email *"
+            placeholderTextColor="#444"
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          {errors.email && <Text style={styles.fieldError}>Valid email is required</Text>}
+        </View>
+        <View>
+          <TextInput
+            style={[styles.input, errors.address && styles.inputError]}
+            value={address}
+            onChangeText={(t) => { setAddress(t); setErrors(e => ({...e, address: false})); }}
+            placeholder="Address *"
+            placeholderTextColor="#444"
+          />
+          {errors.address && <Text style={styles.fieldError}>Address is required</Text>}
+        </View>
+        <View style={styles.row}>
+          <View style={{ flex: 2 }}>
+            <TextInput
+              style={[styles.input, errors.city && styles.inputError]}
+              value={city}
+              onChangeText={(t) => { setCity(t); setErrors(e => ({...e, city: false})); }}
+              placeholder="City *"
+              placeholderTextColor="#444"
+            />
+            {errors.city && <Text style={styles.fieldError}>Required</Text>}
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <TextInput
+              style={[styles.input, errors.state && styles.inputError]}
+              value={state}
+              onChangeText={(t) => { setState(t); setErrors(e => ({...e, state: false})); }}
+              placeholder="ST *"
+              placeholderTextColor="#444"
+              maxLength={2}
+              autoCapitalize="characters"
+            />
+            {errors.state && <Text style={styles.fieldError}>Required</Text>}
+          </View>
+        </View>
+        <View>
+          <TextInput
+            style={[styles.input, { width: 120 }, errors.zipCode && styles.inputError]}
+            value={zipCode}
+            onChangeText={(t) => { setZipCode(t); setErrors(e => ({...e, zipCode: false})); }}
+            placeholder="ZIP *"
+            placeholderTextColor="#444"
+            keyboardType="number-pad"
+            maxLength={5}
+          />
+          {errors.zipCode && <Text style={styles.fieldError}>5-digit ZIP required</Text>}
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
