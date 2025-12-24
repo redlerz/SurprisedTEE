@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useStripe } from '@stripe/stripe-react-native';
 import { useStore } from '../../src/store/useStore';
 import { api } from '../../src/services/api';
 import { Size } from '../../src/types';
@@ -16,11 +17,12 @@ const PLANS = [
 ];
 
 export default function SubscribeScreen() {
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const { user, selectedSize, setSelectedSize, saveUserToStorage } = useStore();
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [subscriptionComplete, setSubscriptionComplete] = useState(false);
+  const [paymentReady, setPaymentReady] = useState(false);
   const initialLoadDone = useRef(false);
   
   const [name, setName] = useState('');
@@ -47,8 +49,67 @@ export default function SubscribeScreen() {
   const resetForm = () => {
     setStep(1);
     setSelectedPlan(null);
-    setSubscriptionComplete(false);
+    setPaymentReady(false);
     setLoading(false);
+  };
+
+  const initializePaymentSheet = async () => {
+    if (!selectedPlan || !email) return false;
+    
+    try {
+      const plan = PLANS.find(p => p.key === selectedPlan)!;
+      const amountInCents = Math.round(plan.price * 100);
+      
+      // Get payment sheet params from backend
+      const { payment_intent, ephemeral_key, customer, publishable_key } = await api.createPaymentSheet(
+        amountInCents,
+        email,
+        `SURPRISEtee ${plan.name} subscription`
+      );
+      
+      // Initialize the payment sheet
+      const { error } = await initPaymentSheet({
+        merchantDisplayName: 'SURPRISEtee',
+        customerId: customer,
+        customerEphemeralKeySecret: ephemeral_key,
+        paymentIntentClientSecret: payment_intent,
+        allowsDelayedPaymentMethods: false,
+        defaultBillingDetails: {
+          name: name,
+          email: email,
+          address: {
+            city: city,
+            state: state,
+            postalCode: zipCode,
+            country: 'US',
+          },
+        },
+        appearance: {
+          colors: {
+            primary: '#FF3366',
+            background: '#0a0a0a',
+            componentBackground: '#151515',
+            componentText: '#FFFFFF',
+            secondaryText: '#666666',
+            componentBorder: '#222222',
+            icon: '#FF3366',
+          },
+          shapes: {
+            borderRadius: 14,
+          },
+        },
+      });
+      
+      if (error) {
+        console.error('PaymentSheet init error:', error);
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Payment init error:', error);
+      return false;
+    }
   };
 
   const handleContinue = async () => {
@@ -61,12 +122,19 @@ export default function SubscribeScreen() {
         Alert.alert('Missing info', 'Fill in all fields to continue.');
         return;
       }
-      // Move to payment step
+      // Move to payment step and initialize payment sheet
       setStep(4);
+      setLoading(true);
+      const success = await initializePaymentSheet();
+      setPaymentReady(success);
+      setLoading(false);
+      if (!success) {
+        Alert.alert('Payment Error', 'Could not initialize payment. Please try again.');
+      }
       return;
     }
     if (step === 4) {
-      // Process payment
+      // Open payment sheet
       await handlePayment();
       return;
     }
@@ -78,25 +146,28 @@ export default function SubscribeScreen() {
     setLoading(true);
     
     try {
-      // 1. Create/update user
+      // Present the payment sheet
+      const { error } = await presentPaymentSheet();
+      
+      if (error) {
+        if (error.code === 'Canceled') {
+          // User cancelled - that's okay
+          console.log('Payment cancelled by user');
+        } else {
+          Alert.alert('Payment Failed', error.message);
+        }
+        setLoading(false);
+        return;
+      }
+      
+      // Payment successful! Create user and subscription
       const userData = {
         email, name, address_line1: address, city, state, zip_code: zipCode, preferred_size: selectedSize,
       };
       const createdUser = await api.createUser(userData) as any;
       await saveUserToStorage(createdUser);
       
-      // 2. Get plan price
       const plan = PLANS.find(p => p.key === selectedPlan)!;
-      const amountInCents = Math.round(plan.price * 100);
-      
-      // 3. Create payment intent
-      const paymentResult = await api.createPaymentIntent(
-        amountInCents, 
-        `SURPRISEtee ${plan.name} subscription`
-      );
-      
-      // 4. For now, simulate successful payment and create subscription
-      // In production, you'd redirect to Stripe Checkout or use Stripe Elements
       await api.createSubscription({
         user_id: createdUser.id,
         plan_name: selectedPlan,
@@ -105,11 +176,10 @@ export default function SubscribeScreen() {
         price_monthly: plan.price,
       });
       
-      setSubscriptionComplete(true);
       setStep(5);
     } catch (error) {
       console.error('Payment error:', error);
-      Alert.alert('Payment Failed', 'Something went wrong. Please try again.');
+      Alert.alert('Error', 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -279,6 +349,12 @@ export default function SubscribeScreen() {
           <Ionicons name="lock-closed" size={16} color="#00D4AA" />
           <Text style={styles.secureNoteText}>Secure payment powered by Stripe</Text>
         </View>
+        
+        {!paymentReady && !loading && (
+          <View style={styles.loadingPayment}>
+            <Text style={styles.loadingPaymentText}>Preparing payment...</Text>
+          </View>
+        )}
       </View>
     );
   };
@@ -364,9 +440,9 @@ export default function SubscribeScreen() {
                 </TouchableOpacity>
               )}
               <TouchableOpacity 
-                style={[styles.continueButton, loading && styles.buttonDisabled]}
+                style={[styles.continueButton, (loading || (step === 4 && !paymentReady)) && styles.buttonDisabled]}
                 onPress={handleContinue}
-                disabled={loading}
+                disabled={loading || (step === 4 && !paymentReady)}
                 activeOpacity={0.9}
               >
                 <LinearGradient
@@ -598,6 +674,14 @@ const styles = StyleSheet.create({
   },
   secureNoteText: {
     fontSize: 13,
+    color: '#666',
+  },
+  loadingPayment: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  loadingPaymentText: {
+    fontSize: 14,
     color: '#666',
   },
   footer: {
