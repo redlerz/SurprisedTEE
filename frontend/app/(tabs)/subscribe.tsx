@@ -641,6 +641,30 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#FFFFFF',
   },
+  inputError: {
+    borderColor: '#FF3366',
+    borderWidth: 2,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FF336620',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  errorBannerText: {
+    color: '#FF3366',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  fieldError: {
+    color: '#FF3366',
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 4,
+  },
   row: {
     flexDirection: 'row',
   },
