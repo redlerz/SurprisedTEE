@@ -380,22 +380,6 @@ export default function ProfileScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      {/* Share Story Modal */}
-      <Modal
-        visible={showShare}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setShowShare(false)}
-      >
-        <ShareStory
-          visible={showShare}
-          onClose={() => setShowShare(false)}
-          monthNumber={subscriptions.length > 0 ? subscriptions.length : 1}
-          size={selectedSize}
-          userName={name}
-        />
-      </Modal>
-
       {/* Chat Modal */}
       <Modal
         visible={showChat}
