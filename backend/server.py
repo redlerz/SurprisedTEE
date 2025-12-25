@@ -630,7 +630,7 @@ async def get_assets_download_page():
     """
 
 # Privacy Policy Page
-@app.get("/privacy", response_class=HTMLResponse)
+@api_router.get("/privacy", response_class=HTMLResponse)
 async def privacy_policy():
     return """
     <!DOCTYPE html>
