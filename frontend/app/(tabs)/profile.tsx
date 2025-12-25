@@ -346,33 +346,6 @@ export default function ProfileScreen() {
                 )}
               </View>
 
-              {/* Share Section - Viral Feature */}
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>SHARE THE LOVE</Text>
-                <TouchableOpacity 
-                  style={styles.shareStoryButton} 
-                  onPress={() => setShowShare(true)}
-                >
-                  <LinearGradient
-                    colors={['#FF3366', '#7C4DFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.shareStoryGradient}
-                  >
-                    <View style={styles.shareStoryContent}>
-                      <View style={styles.shareIconBg}>
-                        <Ionicons name="share-social" size={22} color="#FFFFFF" />
-                      </View>
-                      <View style={styles.shareInfo}>
-                        <Text style={styles.shareTitle}>Create Story</Text>
-                        <Text style={styles.shareDesc}>Share to Instagram & TikTok</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.6)" />
-                    </View>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
-
               {/* Support Section */}
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>SUPPORT</Text>
