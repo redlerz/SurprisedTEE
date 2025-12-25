@@ -473,6 +473,21 @@ async def confirm_payment(payment_intent_id: str, user_id: str, item_type: str, 
         logger.error(f"Stripe error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
+# Serve individual download files through API
+from fastapi.responses import FileResponse
+
+@api_router.get("/download/{filename}")
+async def download_file(filename: str):
+    file_path = ROOT_DIR / "static" / "downloads" / filename
+    logger.info(f"Looking for file at: {file_path}")
+    if file_path.exists():
+        return FileResponse(
+            path=str(file_path),
+            filename=filename,
+            media_type="image/png"
+        )
+    raise HTTPException(status_code=404, detail=f"File not found: {filename}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
@@ -483,20 +498,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Serve individual download files through API
-from fastapi.responses import FileResponse
-
-@api_router.get("/download/{filename}")
-async def download_file(filename: str):
-    file_path = ROOT_DIR / "static" / "downloads" / filename
-    if file_path.exists():
-        return FileResponse(
-            path=str(file_path),
-            filename=filename,
-            media_type="image/png"
-        )
-    raise HTTPException(status_code=404, detail="File not found")
 
 # Download page for Play Store assets
 @app.get("/api/assets", response_class=HTMLResponse)
