@@ -5,18 +5,23 @@ import { User, Size } from '../types';
 interface AppState {
   user: User | null;
   selectedSize: Size;
-  hasSeenOnboarding: boolean;
+  onboardingViewCount: number;
   setUser: (user: User | null) => void;
   setSelectedSize: (size: Size) => void;
-  setHasSeenOnboarding: (seen: boolean) => void;
+  incrementOnboardingCount: () => void;
+  resetOnboarding: () => void;
+  shouldShowOnboarding: () => boolean;
   clearUser: () => void;
   loadUserFromStorage: () => Promise<void>;
 }
 
-export const useStore = create<AppState>((set) => ({
+// Show onboarding on first 2 app launches
+const MAX_ONBOARDING_VIEWS = 2;
+
+export const useStore = create<AppState>((set, get) => ({
   user: null,
   selectedSize: 'L',
-  hasSeenOnboarding: false,
+  onboardingViewCount: 0,
   
   setUser: (user) => {
     set({ user });
@@ -27,9 +32,19 @@ export const useStore = create<AppState>((set) => ({
   
   setSelectedSize: (size) => set({ selectedSize: size }),
   
-  setHasSeenOnboarding: (seen) => {
-    set({ hasSeenOnboarding: seen });
-    AsyncStorage.setItem('hasSeenOnboarding', JSON.stringify(seen));
+  incrementOnboardingCount: () => {
+    const newCount = get().onboardingViewCount + 1;
+    set({ onboardingViewCount: newCount });
+    AsyncStorage.setItem('onboardingViewCount', JSON.stringify(newCount));
+  },
+  
+  resetOnboarding: () => {
+    set({ onboardingViewCount: 0 });
+    AsyncStorage.setItem('onboardingViewCount', '0');
+  },
+  
+  shouldShowOnboarding: () => {
+    return get().onboardingViewCount < MAX_ONBOARDING_VIEWS;
   },
   
   clearUser: () => {
@@ -39,17 +54,17 @@ export const useStore = create<AppState>((set) => ({
   
   loadUserFromStorage: async () => {
     try {
-      const [userJson, onboardingJson] = await Promise.all([
+      const [userJson, countJson] = await Promise.all([
         AsyncStorage.getItem('user'),
-        AsyncStorage.getItem('hasSeenOnboarding'),
+        AsyncStorage.getItem('onboardingViewCount'),
       ]);
       
       if (userJson) {
         set({ user: JSON.parse(userJson) });
       }
       
-      if (onboardingJson) {
-        set({ hasSeenOnboarding: JSON.parse(onboardingJson) });
+      if (countJson) {
+        set({ onboardingViewCount: JSON.parse(countJson) });
       }
     } catch (error) {
       console.error('Error loading from storage:', error);
