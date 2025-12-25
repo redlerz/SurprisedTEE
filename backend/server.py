@@ -731,7 +731,7 @@ async def privacy_policy():
     """
 
 # Terms of Service Page
-@app.get("/terms", response_class=HTMLResponse)
+@api_router.get("/terms", response_class=HTMLResponse)
 async def terms_of_service():
     return """
     <!DOCTYPE html>
