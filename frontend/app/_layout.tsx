@@ -7,19 +7,24 @@ import { useStore } from '../src/store/useStore';
 import Onboarding from '../src/components/Onboarding';
 
 export default function RootLayout() {
-  const { loadUserFromStorage, hasSeenOnboarding, setHasSeenOnboarding } = useStore();
+  const { loadUserFromStorage, shouldShowOnboarding, incrementOnboardingCount } = useStore();
   const [isLoading, setIsLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     const init = async () => {
       await loadUserFromStorage();
+      // Check if we should show onboarding after loading state
+      const shouldShow = useStore.getState().shouldShowOnboarding();
+      setShowOnboarding(shouldShow);
       setIsLoading(false);
     };
     init();
   }, []);
 
   const handleOnboardingComplete = () => {
-    setHasSeenOnboarding(true);
+    incrementOnboardingCount();
+    setShowOnboarding(false);
   };
 
   if (isLoading) {
@@ -30,7 +35,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!hasSeenOnboarding) {
+  if (showOnboarding) {
     return (
       <SafeAreaProvider>
         <StatusBar style="light" />
