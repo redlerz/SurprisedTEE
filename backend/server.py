@@ -488,6 +488,131 @@ async def download_file(filename: str):
         )
     raise HTTPException(status_code=404, detail=f"File not found: {filename}")
 
+# Privacy Policy Page
+@api_router.get("/privacy", response_class=HTMLResponse)
+async def privacy_policy():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Privacy Policy - SURPRISEtee</title>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a;
+                color: #e0e0e0;
+                line-height: 1.7;
+                padding: 40px 20px;
+            }
+            .container { max-width: 800px; margin: 0 auto; }
+            h1 {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .updated { color: #666; margin-bottom: 40px; font-size: 0.9rem; }
+            h2 { color: #FF3366; font-size: 1.4rem; margin: 32px 0 16px 0; }
+            p { margin-bottom: 16px; color: #b0b0b0; }
+            ul { margin-left: 24px; margin-bottom: 16px; color: #b0b0b0; }
+            li { margin-bottom: 8px; }
+            a { color: #FF3366; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Privacy Policy</h1>
+            <p class="updated">Last updated: December 2024</p>
+            <p>SURPRISEtee is committed to protecting your privacy. This policy explains how we collect, use, and safeguard your information.</p>
+            <h2>Information We Collect</h2>
+            <ul>
+                <li><strong>Account Information:</strong> Name, email, phone number</li>
+                <li><strong>Shipping Information:</strong> Delivery address</li>
+                <li><strong>Payment Information:</strong> Processed securely through Stripe</li>
+            </ul>
+            <h2>How We Use Your Information</h2>
+            <ul>
+                <li>Process and fulfill your subscription orders</li>
+                <li>Send order confirmations and shipping updates</li>
+                <li>Provide customer support</li>
+            </ul>
+            <h2>Data Security</h2>
+            <p>We implement appropriate security measures. All payments are encrypted via Stripe.</p>
+            <h2>Contact Us</h2>
+            <p>Email: <a href="mailto:support@surprisetee.com">support@surprisetee.com</a></p>
+        </div>
+    </body>
+    </html>
+    """
+
+# Terms of Service Page
+@api_router.get("/terms", response_class=HTMLResponse)
+async def terms_of_service():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Terms of Service - SURPRISEtee</title>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a;
+                color: #e0e0e0;
+                line-height: 1.7;
+                padding: 40px 20px;
+            }
+            .container { max-width: 800px; margin: 0 auto; }
+            h1 {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .updated { color: #666; margin-bottom: 40px; font-size: 0.9rem; }
+            h2 { color: #FF3366; font-size: 1.4rem; margin: 32px 0 16px 0; }
+            p { margin-bottom: 16px; color: #b0b0b0; }
+            ul { margin-left: 24px; margin-bottom: 16px; color: #b0b0b0; }
+            li { margin-bottom: 8px; }
+            a { color: #FF3366; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Terms of Service</h1>
+            <p class="updated">Last updated: December 2024</p>
+            <p>By using SURPRISEtee, you agree to these Terms.</p>
+            <h2>1. Subscription Service</h2>
+            <ul>
+                <li>Subscriptions are billed monthly</li>
+                <li>You select your size; we select unique designs</li>
+                <li>Designs are a surprise and cannot be previewed</li>
+            </ul>
+            <h2>2. Pricing</h2>
+            <ul>
+                <li>Starter: 1 tee/month - $29.99</li>
+                <li>Regular: 2 tees/month - $44.99</li>
+                <li>Super: 3 tees/month - $69.99</li>
+            </ul>
+            <h2>3. Cancellation</h2>
+            <ul>
+                <li>Cancel anytime through the app</li>
+                <li>Cancellation takes effect at end of billing period</li>
+            </ul>
+            <h2>4. Contact Us</h2>
+            <p>Email: <a href="mailto:support@surprisetee.com">support@surprisetee.com</a></p>
+        </div>
+    </body>
+    </html>
+    """
+
 # Include the router in the main app
 app.include_router(api_router)
 
