@@ -1,59 +1,58 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { User, Subscription, GiftCard, Size } from '../types';
+import { User, Size } from '../types';
 
 interface AppState {
   user: User | null;
-  subscriptions: Subscription[];
   selectedSize: Size;
-  isLoading: boolean;
-  
+  hasSeenOnboarding: boolean;
   setUser: (user: User | null) => void;
-  setSubscriptions: (subs: Subscription[]) => void;
   setSelectedSize: (size: Size) => void;
-  setLoading: (loading: boolean) => void;
+  setHasSeenOnboarding: (seen: boolean) => void;
+  clearUser: () => void;
   loadUserFromStorage: () => Promise<void>;
-  saveUserToStorage: (user: User) => Promise<void>;
-  clearUser: () => Promise<void>;
 }
 
-export const useStore = create<AppState>((set, get) => ({
+export const useStore = create<AppState>((set) => ({
   user: null,
-  subscriptions: [],
-  selectedSize: 'M',
-  isLoading: false,
-
-  setUser: (user) => set({ user }),
-  setSubscriptions: (subscriptions) => set({ subscriptions }),
-  setSelectedSize: (selectedSize) => set({ selectedSize }),
-  setLoading: (isLoading) => set({ isLoading }),
-
+  selectedSize: 'L',
+  hasSeenOnboarding: false,
+  
+  setUser: (user) => {
+    set({ user });
+    if (user) {
+      AsyncStorage.setItem('user', JSON.stringify(user));
+    }
+  },
+  
+  setSelectedSize: (size) => set({ selectedSize: size }),
+  
+  setHasSeenOnboarding: (seen) => {
+    set({ hasSeenOnboarding: seen });
+    AsyncStorage.setItem('hasSeenOnboarding', JSON.stringify(seen));
+  },
+  
+  clearUser: () => {
+    set({ user: null });
+    AsyncStorage.removeItem('user');
+  },
+  
   loadUserFromStorage: async () => {
     try {
-      const userData = await AsyncStorage.getItem('tee_surprise_user');
-      if (userData) {
-        set({ user: JSON.parse(userData) });
+      const [userJson, onboardingJson] = await Promise.all([
+        AsyncStorage.getItem('user'),
+        AsyncStorage.getItem('hasSeenOnboarding'),
+      ]);
+      
+      if (userJson) {
+        set({ user: JSON.parse(userJson) });
+      }
+      
+      if (onboardingJson) {
+        set({ hasSeenOnboarding: JSON.parse(onboardingJson) });
       }
     } catch (error) {
-      console.error('Error loading user from storage:', error);
-    }
-  },
-
-  saveUserToStorage: async (user) => {
-    try {
-      await AsyncStorage.setItem('tee_surprise_user', JSON.stringify(user));
-      set({ user });
-    } catch (error) {
-      console.error('Error saving user to storage:', error);
-    }
-  },
-
-  clearUser: async () => {
-    try {
-      await AsyncStorage.removeItem('tee_surprise_user');
-      set({ user: null, subscriptions: [] });
-    } catch (error) {
-      console.error('Error clearing user:', error);
+      console.error('Error loading from storage:', error);
     }
   },
 }));
