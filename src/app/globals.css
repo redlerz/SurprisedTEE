@@ -24,4 +24,8 @@ body {
 
 .btn-secondary {
   @apply border-2 border-gray-700 text-white font-semibold py-4 px-8 rounded-full transition-all hover:border-pink-500;
+<<<<<<< HEAD:website/src/app/globals.css
 }
+=======
+}
+>>>>>>> a2151b94fb0a1f4cb25faec43602c93fc10f5c29:src/app/globals.css
