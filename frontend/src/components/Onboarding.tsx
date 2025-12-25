@@ -5,9 +5,9 @@ import {
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  FlatList,
-  Animated,
-  ViewToken,
+  ScrollView,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -70,74 +70,77 @@ const SLIDES: SlideItem[] = [
 
 export default function Onboarding({ onComplete }: OnboardingProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const flatListRef = useRef<FlatList>(null);
-  const scrollX = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
 
-  const viewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (viewableItems.length > 0 && viewableItems[0].index !== null) {
-        setCurrentIndex(viewableItems[0].index);
-      }
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / width);
+    if (index !== currentIndex && index >= 0 && index < SLIDES.length) {
+      setCurrentIndex(index);
     }
-  ).current;
+  };
 
-  const viewConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
+  const scrollToIndex = (index: number) => {
+    scrollViewRef.current?.scrollTo({ x: index * width, animated: true });
+  };
 
   const scrollToNext = () => {
     if (currentIndex < SLIDES.length - 1) {
-      flatListRef.current?.scrollToIndex({ index: currentIndex + 1 });
+      scrollToIndex(currentIndex + 1);
     } else {
       onComplete();
     }
   };
 
-  const renderSlide = ({ item, index }: { item: SlideItem; index: number }) => {
+  const renderSlide = (item: SlideItem, index: number) => {
     return (
-      <LinearGradient
-        colors={item.bgGradient}
-        style={styles.slide}
-      >
-        <View style={styles.slideContent}>
-          {/* Icon with glow */}
-          <View style={[styles.iconContainer, { shadowColor: item.iconColor }]}>
-            <View style={[styles.iconBg, { backgroundColor: item.iconColor + '20' }]}>
-              <Ionicons name={item.icon} size={80} color={item.iconColor} />
+      <View key={item.id} style={styles.slideWrapper}>
+        <LinearGradient
+          colors={item.bgGradient}
+          style={styles.slide}
+        >
+          <View style={styles.slideContent}>
+            {/* Icon with glow */}
+            <View style={[styles.iconContainer]}>
+              <View style={[styles.iconBg, { backgroundColor: item.iconColor + '20' }]}>
+                <Ionicons name={item.icon} size={80} color={item.iconColor} />
+              </View>
             </View>
-          </View>
 
-          {/* Title */}
-          <View style={styles.titleContainer}>
-            <Text style={styles.title}>{item.title}</Text>
-            {item.subtitle ? (
-              <Text style={[styles.subtitle, { color: item.iconColor }]}>
-                {item.subtitle}
-              </Text>
-            ) : null}
-          </View>
+            {/* Title */}
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>{item.title}</Text>
+              {item.subtitle ? (
+                <Text style={[styles.subtitle, { color: item.iconColor }]}>
+                  {item.subtitle}
+                </Text>
+              ) : null}
+            </View>
 
-          {/* Description */}
-          <Text style={styles.description}>{item.description}</Text>
+            {/* Description */}
+            <Text style={styles.description}>{item.description}</Text>
 
-          {/* CTA on last slide */}
-          {index === SLIDES.length - 1 && (
-            <TouchableOpacity
-              style={styles.ctaButton}
-              onPress={onComplete}
-              activeOpacity={0.9}
-            >
-              <LinearGradient
-                colors={['#FF3366', '#FF6B6B']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.ctaGradient}
+            {/* CTA on last slide */}
+            {index === SLIDES.length - 1 && (
+              <TouchableOpacity
+                style={styles.ctaButton}
+                onPress={onComplete}
+                activeOpacity={0.9}
               >
-                <Ionicons name="flash" size={24} color="#FFFFFF" />
-                <Text style={styles.ctaText}>DROP ME TEES</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          )}
-        </View>
-      </LinearGradient>
+                <LinearGradient
+                  colors={['#FF3366', '#FF6B6B']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.ctaGradient}
+                >
+                  <Ionicons name="flash" size={24} color="#FFFFFF" />
+                  <Text style={styles.ctaText}>DROP ME TEES</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </View>
+        </LinearGradient>
+      </View>
     );
   };
 
@@ -150,61 +153,38 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         </TouchableOpacity>
 
         {/* Slides */}
-        <FlatList
-          ref={flatListRef}
-          data={SLIDES}
-          renderItem={renderSlide}
-          keyExtractor={(item) => item.id}
+        <ScrollView
+          ref={scrollViewRef}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          bounces={false}
-          onScroll={Animated.event(
-            [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-            { useNativeDriver: false }
-          )}
-          onViewableItemsChanged={viewableItemsChanged}
-          viewabilityConfig={viewConfig}
-        />
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          decelerationRate="fast"
+          snapToInterval={width}
+          snapToAlignment="center"
+          contentContainerStyle={styles.scrollContent}
+        >
+          {SLIDES.map((item, index) => renderSlide(item, index))}
+        </ScrollView>
 
         {/* Bottom section */}
         <View style={styles.bottomSection}>
           {/* Dot indicators */}
           <View style={styles.dotsContainer}>
-            {SLIDES.map((_, index) => {
-              const inputRange = [
-                (index - 1) * width,
-                index * width,
-                (index + 1) * width,
-              ];
-
-              const dotWidth = scrollX.interpolate({
-                inputRange,
-                outputRange: [8, 24, 8],
-                extrapolate: 'clamp',
-              });
-
-              const opacity = scrollX.interpolate({
-                inputRange,
-                outputRange: [0.3, 1, 0.3],
-                extrapolate: 'clamp',
-              });
-
-              return (
-                <Animated.View
-                  key={index}
-                  style={[
-                    styles.dot,
-                    {
-                      width: dotWidth,
-                      opacity,
-                      backgroundColor:
-                        index === currentIndex ? '#FF3366' : '#FFFFFF',
-                    },
-                  ]}
-                />
-              );
-            })}
+            {SLIDES.map((_, index) => (
+              <TouchableOpacity
+                key={index}
+                onPress={() => scrollToIndex(index)}
+                style={[
+                  styles.dot,
+                  {
+                    width: currentIndex === index ? 24 : 8,
+                    backgroundColor: currentIndex === index ? '#FF3366' : '#444',
+                  },
+                ]}
+              />
+            ))}
           </View>
 
           {/* Next button (not on last slide) */}
@@ -233,7 +213,7 @@ const styles = StyleSheet.create({
   },
   skipButton: {
     position: 'absolute',
-    top: 60,
+    top: 16,
     right: 24,
     zIndex: 10,
     paddingVertical: 8,
@@ -244,9 +224,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  scrollContent: {
+    alignItems: 'center',
+  },
+  slideWrapper: {
+    width: width,
+    height: height * 0.8,
+  },
   slide: {
-    width,
-    height: height * 0.85,
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -256,9 +242,6 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginBottom: 40,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 30,
   },
   iconBg: {
     width: 160,
@@ -272,14 +255,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 42,
+    fontSize: 38,
     fontWeight: '900',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: 1,
   },
   subtitle: {
-    fontSize: 42,
+    fontSize: 38,
     fontWeight: '900',
     textAlign: 'center',
     letterSpacing: 1,
