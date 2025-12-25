@@ -629,6 +629,223 @@ async def get_assets_download_page():
     </html>
     """
 
+# Privacy Policy Page
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy_policy():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Privacy Policy - SURPRISEtee</title>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a;
+                color: #e0e0e0;
+                line-height: 1.7;
+                padding: 40px 20px;
+            }
+            .container { max-width: 800px; margin: 0 auto; }
+            h1 {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .updated { color: #666; margin-bottom: 40px; font-size: 0.9rem; }
+            h2 { color: #FF3366; font-size: 1.4rem; margin: 32px 0 16px 0; }
+            p { margin-bottom: 16px; color: #b0b0b0; }
+            ul { margin-left: 24px; margin-bottom: 16px; color: #b0b0b0; }
+            li { margin-bottom: 8px; }
+            a { color: #FF3366; }
+            .back { display: inline-block; margin-top: 40px; color: #666; text-decoration: none; }
+            .back:hover { color: #FF3366; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Privacy Policy</h1>
+            <p class="updated">Last updated: December 2024</p>
+
+            <p>SURPRISEtee ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application and services.</p>
+
+            <h2>Information We Collect</h2>
+            <p>We collect information you provide directly to us:</p>
+            <ul>
+                <li><strong>Account Information:</strong> Name, email address, phone number</li>
+                <li><strong>Shipping Information:</strong> Delivery address, city, state, zip code</li>
+                <li><strong>Payment Information:</strong> Processed securely through Stripe (we do not store card details)</li>
+                <li><strong>Size Preferences:</strong> Your selected t-shirt size</li>
+            </ul>
+
+            <h2>How We Use Your Information</h2>
+            <ul>
+                <li>Process and fulfill your subscription orders</li>
+                <li>Send you order confirmations and shipping updates</li>
+                <li>Provide customer support</li>
+                <li>Improve our services and user experience</li>
+                <li>Send promotional communications (with your consent)</li>
+            </ul>
+
+            <h2>Information Sharing</h2>
+            <p>We do not sell your personal information. We may share your information with:</p>
+            <ul>
+                <li><strong>Payment Processors:</strong> Stripe for secure payment processing</li>
+                <li><strong>Shipping Partners:</strong> To deliver your orders</li>
+                <li><strong>Service Providers:</strong> Who assist in our operations</li>
+            </ul>
+
+            <h2>Data Security</h2>
+            <p>We implement appropriate security measures to protect your personal information. All payment transactions are encrypted using SSL technology and processed through Stripe's secure platform.</p>
+
+            <h2>Your Rights</h2>
+            <p>You have the right to:</p>
+            <ul>
+                <li>Access your personal information</li>
+                <li>Correct inaccurate data</li>
+                <li>Request deletion of your data</li>
+                <li>Cancel your subscription at any time</li>
+            </ul>
+
+            <h2>Cookies and Analytics</h2>
+            <p>Our app may use analytics tools to understand usage patterns and improve our services. This data is anonymized and used solely for service improvement.</p>
+
+            <h2>Children's Privacy</h2>
+            <p>Our services are not intended for children under 13. We do not knowingly collect information from children under 13.</p>
+
+            <h2>Changes to This Policy</h2>
+            <p>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last updated" date.</p>
+
+            <h2>Contact Us</h2>
+            <p>If you have questions about this Privacy Policy, please contact us at:</p>
+            <p>Email: <a href="mailto:support@surprisetee.com">support@surprisetee.com</a></p>
+
+            <a href="/" class="back">← Back to App</a>
+        </div>
+    </body>
+    </html>
+    """
+
+# Terms of Service Page
+@app.get("/terms", response_class=HTMLResponse)
+async def terms_of_service():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Terms of Service - SURPRISEtee</title>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a;
+                color: #e0e0e0;
+                line-height: 1.7;
+                padding: 40px 20px;
+            }
+            .container { max-width: 800px; margin: 0 auto; }
+            h1 {
+                font-size: 2.5rem;
+                margin-bottom: 10px;
+                background: linear-gradient(to right, #FF3366, #FF6B6B);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .updated { color: #666; margin-bottom: 40px; font-size: 0.9rem; }
+            h2 { color: #FF3366; font-size: 1.4rem; margin: 32px 0 16px 0; }
+            p { margin-bottom: 16px; color: #b0b0b0; }
+            ul { margin-left: 24px; margin-bottom: 16px; color: #b0b0b0; }
+            li { margin-bottom: 8px; }
+            a { color: #FF3366; }
+            .back { display: inline-block; margin-top: 40px; color: #666; text-decoration: none; }
+            .back:hover { color: #FF3366; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Terms of Service</h1>
+            <p class="updated">Last updated: December 2024</p>
+
+            <p>Welcome to SURPRISEtee! These Terms of Service ("Terms") govern your use of our mobile application and subscription services. By using our services, you agree to these Terms.</p>
+
+            <h2>1. Subscription Service</h2>
+            <p>SURPRISEtee offers a monthly t-shirt subscription service:</p>
+            <ul>
+                <li>Subscriptions are billed monthly on your signup date</li>
+                <li>You select your size; we select unique designs for you</li>
+                <li>Designs are a surprise and cannot be previewed or exchanged based on preference</li>
+                <li>Free shipping is included with all subscription plans</li>
+            </ul>
+
+            <h2>2. Pricing and Payment</h2>
+            <ul>
+                <li><strong>Starter Plan:</strong> 1 tee/month - $29.99/month</li>
+                <li><strong>Regular Plan:</strong> 2 tees/month - $44.99/month</li>
+                <li><strong>Super Plan:</strong> 3 tees/month - $69.99/month</li>
+            </ul>
+            <p>Prices are in USD and may be subject to change with notice. Payment is processed securely through Stripe.</p>
+
+            <h2>3. Gift Cards</h2>
+            <p>Gift cards are non-refundable and have no cash value. They expire 12 months from the purchase date unless otherwise stated.</p>
+
+            <h2>4. Cancellation Policy</h2>
+            <ul>
+                <li>You may cancel your subscription at any time through the app</li>
+                <li>Cancellation takes effect at the end of your current billing period</li>
+                <li>No refunds for partial months or unused portions</li>
+                <li>Orders already processed cannot be cancelled</li>
+            </ul>
+
+            <h2>5. Shipping and Delivery</h2>
+            <ul>
+                <li>We ship within the United States</li>
+                <li>Delivery typically takes 5-10 business days</li>
+                <li>We are not responsible for delays caused by shipping carriers</li>
+                <li>You are responsible for providing accurate shipping information</li>
+            </ul>
+
+            <h2>6. Returns and Exchanges</h2>
+            <p>Due to the surprise nature of our service:</p>
+            <ul>
+                <li>We do not accept returns based on design preference</li>
+                <li>Size exchanges are available within 14 days of delivery (unworn, with tags)</li>
+                <li>Defective items will be replaced at no cost</li>
+            </ul>
+
+            <h2>7. User Responsibilities</h2>
+            <p>You agree to:</p>
+            <ul>
+                <li>Provide accurate account and payment information</li>
+                <li>Keep your account credentials secure</li>
+                <li>Not resell or commercially distribute our products</li>
+                <li>Use our services in compliance with applicable laws</li>
+            </ul>
+
+            <h2>8. Intellectual Property</h2>
+            <p>All designs, branding, and content are owned by SURPRISEtee or our licensors. You may not reproduce, distribute, or create derivative works without permission.</p>
+
+            <h2>9. Limitation of Liability</h2>
+            <p>SURPRISEtee is not liable for indirect, incidental, or consequential damages. Our total liability is limited to the amount you paid for the service.</p>
+
+            <h2>10. Changes to Terms</h2>
+            <p>We may update these Terms from time to time. Continued use of our services after changes constitutes acceptance of the new Terms.</p>
+
+            <h2>11. Contact Us</h2>
+            <p>Questions about these Terms? Contact us at:</p>
+            <p>Email: <a href="mailto:support@surprisetee.com">support@surprisetee.com</a></p>
+
+            <a href="/" class="back">← Back to App</a>
+        </div>
+    </body>
+    </html>
+    """
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
