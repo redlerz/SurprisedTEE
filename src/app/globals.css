@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #0a0a0a;
+  color: #ffffff;
+}
+
+.gradient-text {
+  background: linear-gradient(to right, #FF3366, #FF6B6B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.btn-primary {
+  @apply bg-gradient-to-r from-pink-500 to-pink-600 text-white font-bold py-4 px-8 rounded-full transition-all hover:opacity-90 hover:scale-105;
+}
+
+.btn-secondary {
+  @apply border-2 border-gray-700 text-white font-semibold py-4 px-8 rounded-full transition-all hover:border-pink-500;
+}
