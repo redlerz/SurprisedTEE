@@ -625,6 +625,169 @@ async def terms_of_service():
     </html>
     """
 
+# Website code page - all files as copyable text
+@api_router.get("/website-code", response_class=HTMLResponse)
+async def get_website_code():
+    import os
+    website_dir = Path("/app/website")
+    
+    files_content = {}
+    files_to_read = [
+        "package.json",
+        "netlify.toml", 
+        "next.config.js",
+        "tsconfig.json",
+        "postcss.config.js",
+        "tailwind.config.ts",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/app/globals.css",
+        "src/app/privacy/page.tsx",
+        "src/app/terms/page.tsx",
+        "src/components/Header.tsx",
+        "src/components/Hero.tsx",
+        "src/components/HowItWorks.tsx",
+        "src/components/Pricing.tsx",
+        "src/components/FAQ.tsx",
+        "src/components/CTA.tsx",
+        "src/components/Footer.tsx",
+    ]
+    
+    for filepath in files_to_read:
+        full_path = website_dir / filepath
+        if full_path.exists():
+            files_content[filepath] = full_path.read_text()
+    
+    # Build HTML with all files
+    files_html = ""
+    for filepath, content in files_content.items():
+        escaped_content = content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        files_html += f'''
+        <div class="file-card">
+            <div class="file-header">
+                <span class="file-path">{filepath}</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-block"><code>{escaped_content}</code></pre>
+        </div>
+        '''
+    
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>SURPRISEtee Website Code</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+            * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+            body {{ 
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                background: #0a0a0a; 
+                color: #fff; 
+                min-height: 100vh;
+                padding: 40px 20px;
+            }}
+            .container {{ max-width: 900px; margin: 0 auto; }}
+            h1 {{ 
+                font-size: 2rem; 
+                margin-bottom: 10px;
+                color: #FF3366;
+            }}
+            .subtitle {{ color: #666; margin-bottom: 30px; }}
+            .instructions {{
+                background: #1a1a1a;
+                border: 1px solid #333;
+                border-radius: 12px;
+                padding: 20px;
+                margin-bottom: 30px;
+            }}
+            .instructions h2 {{ color: #FF3366; font-size: 1.2rem; margin-bottom: 15px; }}
+            .instructions ol {{ margin-left: 20px; color: #aaa; }}
+            .instructions li {{ margin-bottom: 8px; }}
+            .instructions code {{ background: #333; padding: 2px 6px; border-radius: 4px; }}
+            .file-card {{
+                background: #151515;
+                border: 1px solid #333;
+                border-radius: 12px;
+                margin-bottom: 20px;
+                overflow: hidden;
+            }}
+            .file-header {{
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 12px 16px;
+                background: #1a1a1a;
+                border-bottom: 1px solid #333;
+            }}
+            .file-path {{
+                font-family: monospace;
+                color: #FF3366;
+                font-size: 0.9rem;
+            }}
+            .copy-btn {{
+                background: #FF3366;
+                color: white;
+                border: none;
+                padding: 6px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 0.85rem;
+                font-weight: bold;
+            }}
+            .copy-btn:hover {{ background: #e62e5c; }}
+            .copy-btn.copied {{ background: #00D4AA; }}
+            .code-block {{
+                padding: 16px;
+                overflow-x: auto;
+                font-size: 0.8rem;
+                line-height: 1.5;
+                max-height: 400px;
+                overflow-y: auto;
+            }}
+            code {{
+                font-family: 'Monaco', 'Menlo', monospace;
+                color: #ccc;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>SURPRISEtee Website Code</h1>
+            <p class="subtitle">All files for your Next.js marketing website</p>
+            
+            <div class="instructions">
+                <h2>Setup Instructions</h2>
+                <ol>
+                    <li>Create a folder called <code>surprisetee-website</code> on your computer</li>
+                    <li>For each file below, create the file with that exact path</li>
+                    <li>Click <strong>Copy</strong> and paste the content into the file</li>
+                    <li>After all files are created, open the folder in GitHub Desktop</li>
+                    <li>Publish to GitHub, then connect to Netlify</li>
+                </ol>
+            </div>
+            
+            {files_html}
+        </div>
+        
+        <script>
+            function copyCode(btn) {{
+                const codeBlock = btn.closest('.file-card').querySelector('code');
+                const text = codeBlock.innerText;
+                navigator.clipboard.writeText(text).then(() => {{
+                    btn.textContent = 'Copied!';
+                    btn.classList.add('copied');
+                    setTimeout(() => {{
+                        btn.textContent = 'Copy';
+                        btn.classList.remove('copied');
+                    }}, 2000);
+                }});
+            }}
+        </script>
+    </body>
+    </html>
+    """
+
 # Include the router in the main app
 app.include_router(api_router)
 
