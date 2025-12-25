@@ -171,50 +171,57 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Share Section - Available even without login */}
+              {/* Support Section - Available even without login */}
               <View style={[styles.section, { width: '100%', marginTop: 24 }]}>
-                <Text style={styles.sectionTitle}>TRY OUR SHARE FEATURE</Text>
+                <Text style={styles.sectionTitle}>NEED HELP?</Text>
                 <TouchableOpacity 
-                  style={styles.shareStoryButton} 
-                  onPress={() => setShowShare(true)}
+                  style={styles.supportButton} 
+                  onPress={() => {
+                    if (Platform.OS === 'web') {
+                      WebBrowser.openBrowserAsync('https://tawk.to/chat/694c67969914c8197bb973a2/1jd9799t9');
+                    } else {
+                      setShowChat(true);
+                    }
+                  }}
                 >
-                  <LinearGradient
-                    colors={['#FF3366', '#7C4DFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.shareStoryGradient}
-                  >
-                    <View style={styles.shareStoryContent}>
-                      <View style={styles.shareIconBg}>
-                        <Ionicons name="share-social" size={22} color="#FFFFFF" />
-                      </View>
-                      <View style={styles.shareInfo}>
-                        <Text style={styles.shareTitle}>Create Story</Text>
-                        <Text style={styles.shareDesc}>Share to Instagram & TikTok</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.6)" />
-                    </View>
-                  </LinearGradient>
+                  <View style={styles.supportIconBg}>
+                    <Ionicons name="chatbubbles" size={22} color="#00D4AA" />
+                  </View>
+                  <View style={styles.supportInfo}>
+                    <Text style={styles.supportTitle}>Chat with us</Text>
+                    <Text style={styles.supportDesc}>We typically reply within minutes</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#666" />
                 </TouchableOpacity>
               </View>
             </View>
           </ScrollView>
         </SafeAreaView>
 
-        {/* Share Story Modal - Available even without login */}
+        {/* Chat Modal */}
         <Modal
-          visible={showShare}
+          visible={showChat}
           animationType="slide"
-          presentationStyle="fullScreen"
-          onRequestClose={() => setShowShare(false)}
+          presentationStyle="pageSheet"
+          onRequestClose={() => setShowChat(false)}
         >
-          <ShareStory
-            visible={showShare}
-            onClose={() => setShowShare(false)}
-            monthNumber={1}
-            size={selectedSize}
-            userName={''}
-          />
+          <View style={styles.chatModalContainer}>
+            <SafeAreaView style={styles.chatModalSafeArea}>
+              <View style={styles.chatModalHeader}>
+                <TouchableOpacity onPress={() => setShowChat(false)} style={styles.chatCloseBtn}>
+                  <Ionicons name="close" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+                <Text style={styles.chatModalTitle}>Support Chat</Text>
+                <View style={{ width: 40 }} />
+              </View>
+              <WebView
+                source={{ html: TAWK_HTML }}
+                style={styles.chatWebview}
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+              />
+            </SafeAreaView>
+          </View>
         </Modal>
       </View>
     );
