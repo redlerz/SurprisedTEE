@@ -21,12 +21,3 @@ const styles = StyleSheet.create({
     backgroundColor: '#0a0a0a',
   },
 });
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});
