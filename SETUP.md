@@ -35,6 +35,8 @@ eas secret:create --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value '…apps.googl
 
 The Supabase URL and anon key are already in `eas.json` for development, preview, and production. They are also the defaults in `frontend/src/lib/config.ts`.
 
+`eas.json` preview and production env do not include `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Set that variable (the `eas secret:create` command above, or an EAS environment variable on those profiles) before the production build. Without it, the native Google sign-in has no web client id.
+
 Supabase:
 
 ```bash
@@ -108,7 +110,7 @@ eas login
 eas init
 ```
 
-`eas init` writes `extra.eas.projectId` into `app.json`. Commit that id (it is not a secret). Do not commit a keystore.
+`extra.eas.projectId` is already `6831e490-4a7d-439e-bdab-e0a91cefa387` (`@redlerz/surprisetee`). Do not commit a keystore.
 
 3. New upload key, stored by EAS, not in this repo:
 
@@ -118,7 +120,7 @@ eas credentials
 
 Choose Android → production → set up a new keystore. Let EAS generate it. Download the certificate Expo shows and finish the Play upload-key reset with that certificate. Copy the SHA-1 into the Android OAuth client from step 2. After Play accepts the reset, copy the **app signing** SHA-1 into the second Android OAuth client.
 
-4. Bump `android.versionCode` in `app.json` so it is **higher than the version already on Play**. `1` will be rejected if anything has shipped.
+4. `android.versionCode` in `app.json` is `100`, matching the remote EAS `appVersionSource` value. Raise it only when Play already has `100` or higher.
 
 5. Build and submit to internal testing:
 

@@ -20,7 +20,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.surprisetee.app",
-      "versionCode": 1,
+      "versionCode": 100,
       "permissions": []
     },
     "web": {
@@ -44,7 +44,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SURPRISE tee uses photos you choose so they can be printed on a tee."
+          "photosPermission": "SURPRISE tee uses photos you choose so they can be printed on a tee.",
+          "microphonePermission": false
         }
       ],
       [
@@ -56,6 +57,11 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6831e490-4a7d-439e-bdab-e0a91cefa387"
+      }
     }
   }
 }
