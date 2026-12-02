@@ -1,0 +1,243 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { validateArtwork, templateSvg } from '../supabase/functions/_shared/artwork.ts';
+import { CODE_CATALOG, matchDesign } from '../supabase/functions/_shared/catalog.ts';
+import { parseCreateOrder, toPublicOrder, type OrderRow } from '../supabase/functions/_shared/orderModel.ts';
+import { formatMoney, teePrice } from '../supabase/functions/_shared/pricing.ts';
+import { toGelatoOrderBody, toPrintfulOrderBody } from '../supabase/functions/_shared/print/payloads.ts';
+import { createPrintProvider } from '../supabase/functions/_shared/print/index.ts';
+import type { PrintJob } from '../supabase/functions/_shared/print/types.ts';
+import { buildStyleProfile } from '../supabase/functions/_shared/quiz.ts';
+import { shopForCountry } from '../supabase/functions/_shared/regions.ts';
+import { recommendSize } from '../supabase/functions/_shared/sizing.ts';
+import type { StyleProfile } from '../supabase/functions/_shared/types.ts';
+
+const profile = (patch: Partial<StyleProfile>): StyleProfile =>
+  buildStyleProfile({
+    colours: ['sand'],
+    vibe: 'minimal',
+    avoid: 'none',
+    occasion: 'just_because',
+    boldness: 'subtle',
+    fit: 'regular',
+    ...patch,
+  });
+
+describe('style quiz', () => {
+  it('builds a profile without naming a print', () => {
+    const result = profile({ colours: ['sand', 'black'], vibe: 'minimal', boldness: 'subtle' });
+    assert.equal(result.title, 'Quiet');
+    assert.match(result.summary, /Sand, Black/);
+    assert.equal(JSON.stringify(result).includes('horizon'), false);
+  });
+});
+
+describe('catalog match', () => {
+  it('picks a loud funny birthday print and skips animals when asked', () => {
+    const match = matchDesign(
+      profile({ colours: ['red'], vibe: 'funny', boldness: 'loud', occasion: 'birthday', avoid: 'animals' }),
+    );
+    assert.equal(match.id, 'birthday-burst');
+  });
+
+  it('keeps text off a quiet profile that avoids text', () => {
+    const match = matchDesign(
+      profile({ colours: ['sand'], vibe: 'minimal', boldness: 'subtle', occasion: 'just_because', avoid: 'text' }),
+    );
+    assert.equal(match.id, 'quiet-horizon');
+    assert.equal(match.avoidTags.includes('text'), false);
+  });
+
+  it('is stable when two designs tie', () => {
+    const first = matchDesign(profile({}), CODE_CATALOG);
+    const second = matchDesign(profile({}), CODE_CATALOG);
+    assert.equal(first.id, second.id);
+  });
+});
+
+describe('money and region', () => {
+  it('prices EU shipments in euros and US shipments in dollars', () => {
+    assert.deepEqual(shopForCountry('de'), { region: 'EU', currency: 'eur' });
+    assert.deepEqual(shopForCountry('US'), { region: 'US', currency: 'usd' });
+    assert.equal(shopForCountry('GB'), null);
+    assert.equal(formatMoney(teePrice('surprise', 'eur'), 'eur'), '€34.00');
+    assert.equal(formatMoney(teePrice('custom', 'usd'), 'usd'), '$44.00');
+  });
+});
+
+describe('artwork', () => {
+  it('blocks a small png and accepts a sharp one', () => {
+    const blocked = validateArtwork({ kind: 'png', width: 400, height: 400, byteSize: 20_000 });
+    assert.equal(blocked.ok, false);
+    const ok = validateArtwork({ kind: 'png', width: 1800, height: 2400, byteSize: 2_000_000 });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.warnings.length, 0);
+  });
+
+  it('warns between 100 and 150 DPI and accepts SVG', () => {
+    const soft = validateArtwork({ kind: 'png', width: 1300, height: 1700, byteSize: 500_000 });
+    assert.equal(soft.ok, true);
+    assert.equal(soft.warnings.length, 1);
+    const svg = validateArtwork({ kind: 'svg', byteSize: 400 });
+    assert.equal(svg.ok, true);
+  });
+
+  it('escapes template text', () => {
+    const svg = templateSvg({ template: 'big-word', text: '<hi &>', ink: '#111111' });
+    assert.match(svg, /&lt;hi &amp;&gt;/);
+    assert.doesNotMatch(svg, /<hi/);
+  });
+});
+
+describe('size guide', () => {
+  it('recommends a larger relaxed size', () => {
+    const fitted = recommendSize({ heightCm: 178, weightKg: 80, fit: 'fitted' });
+    const relaxed = recommendSize({ heightCm: 178, weightKg: 80, fit: 'relaxed' });
+    assert.notEqual(fitted.size, relaxed.size);
+  });
+});
+
+describe('orders', () => {
+  const recipient = {
+    forWhom: 'gift' as const,
+    name: 'Ada Lovelace',
+    line1: '1 Analytical Engine',
+    city: 'London',
+    postalCode: 'SW1A 1AA',
+    country: 'DE',
+    size: 'M' as const,
+    regionCode: '',
+    giftMessage: 'Happy birthday',
+    needBy: '2026-12-20',
+  };
+
+  it('prices a gift in EUR and hides the price flag', () => {
+    const parsed = parseCreateOrder(
+      {
+        mode: 'surprise',
+        clientRequestId: 'req-12345678',
+        quiz: profile({ occasion: 'birthday' }),
+        recipient,
+      },
+      'user-1',
+    );
+    assert.equal(parsed.ok, true);
+    if (!parsed.ok) return;
+    assert.equal(parsed.value.currency, 'eur');
+    assert.equal(parsed.value.hidePrice, true);
+    assert.equal(parsed.value.totalCents, 3400 + 690);
+    assert.equal(parsed.value.giftMessage, 'Happy birthday');
+  });
+
+  it('rejects a custom upload outside the user folder', () => {
+    const parsed = parseCreateOrder(
+      {
+        mode: 'custom',
+        garmentColor: 'black',
+        artworkPath: 'someone-else/file.png',
+        clientRequestId: 'req-12345678',
+        recipient: { ...recipient, forWhom: 'self', giftMessage: '' },
+      },
+      'user-1',
+    );
+    assert.equal(parsed.ok, false);
+  });
+
+  it('strips the print title from a surprise order', () => {
+    const row = {
+      id: '11111111-1111-1111-1111-111111111111',
+      user_id: 'user-1',
+      mode: 'surprise',
+      status: 'paid',
+      currency: 'usd',
+      ship_region: 'US',
+      ship_country: 'US',
+      subtotal_cents: 3900,
+      shipping_cents: 790,
+      total_cents: 4690,
+      garment_color: 'black',
+      size: 'L',
+      for_whom: 'self',
+      recipient_name: 'Sam',
+      address_line1: '1 Main',
+      address_line2: null,
+      city: 'Austin',
+      region_code: 'TX',
+      postal_code: '78701',
+      recipient_email: null,
+      occasion: 'just_because',
+      need_by: null,
+      gift_message: null,
+      hide_price: false,
+      design_id: 'birthday-burst',
+      design_title: 'Birthday burst',
+      artwork_path: null,
+      custom_text: 'secret words',
+      template_id: null,
+      tracking_number: null,
+      tracking_url: null,
+      provider: 'mock',
+      provider_status: 'sandbox',
+      provider_error: null,
+      created_at: '2026-12-02T00:00:00Z',
+      paid_at: null,
+      shipped_at: null,
+    } satisfies OrderRow;
+    const pub = toPublicOrder(row);
+    assert.equal(pub.sealed, true);
+    assert.equal(pub.customText, null);
+    assert.equal(JSON.stringify(pub).includes('Birthday burst'), false);
+    assert.equal(JSON.stringify(pub).includes('birthday-burst'), false);
+  });
+});
+
+describe('print providers', () => {
+  const job: PrintJob = {
+    orderId: 'order-1',
+    userId: 'user-1',
+    currency: 'EUR',
+    productUid: 'uid',
+    variantKey: 'black|M',
+    printFileUrl: 'https://example.com/print.svg',
+    address: {
+      name: 'Ada Lovelace',
+      line1: '1 Street',
+      line2: null,
+      city: 'Berlin',
+      regionCode: null,
+      postalCode: '10115',
+      country: 'DE',
+      email: 'ada@example.com',
+    },
+    giftMessage: 'For you',
+    hidePrice: true,
+    needBy: '2026-12-24',
+    retailCents: 4090,
+  };
+
+  it('never sends the retail price to Gelato and keeps the gift message', () => {
+    const body = toGelatoOrderBody(job);
+    const encoded = JSON.stringify(body);
+    assert.equal(encoded.includes('4090'), false);
+    assert.equal(encoded.includes('40.90'), false);
+    assert.match(encoded, /For you/);
+    assert.match(encoded, /hideRetailPrice/);
+    assert.equal((body.shippingAddress as { country: string }).country, 'DE');
+  });
+
+  it('omits Printful retail_price when the box should hide the price', () => {
+    const hidden = JSON.stringify(toPrintfulOrderBody(job, 4012));
+    assert.equal(hidden.includes('retail_price'), false);
+    assert.match(hidden, /For you/);
+    const shown = JSON.stringify(toPrintfulOrderBody({ ...job, hidePrice: false }, 4012));
+    assert.match(shown, /retail_price/);
+  });
+
+  it('uses the mock provider when Gelato is not configured', async () => {
+    const provider = createPrintProvider({});
+    assert.equal(provider.name, 'mock');
+    const submission = await provider.createOrder(job);
+    assert.equal(submission.provider, 'mock');
+    assert.match(submission.providerOrderId, /^mock_/);
+  });
+});

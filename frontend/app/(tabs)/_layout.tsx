@@ -1,70 +1,43 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Platform } from 'react-native';
+import { colors } from '../../src/theme';
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#FF3366',
-        tabBarInactiveTintColor: '#8E8E93',
-        tabBarShowLabel: false,
+        tabBarActiveTintColor: colors.pink,
+        tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: '#000000',
-          borderTopWidth: 0,
-          height: Platform.OS === 'ios' ? 100 : 105,
-          paddingBottom: Platform.OS === 'ios' ? 34 : 38,
-          paddingTop: 14,
+          backgroundColor: '#000',
+          borderTopColor: colors.line,
+          height: Platform.OS === 'ios' ? 88 : 68,
+          paddingTop: 8,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "home" : "home-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: 'Shop',
+          tabBarIcon: ({ color, size }) => <Ionicons name="shirt-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
-        name="subscribe"
+        name="orders"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ 
-              alignItems: 'center',
-              backgroundColor: focused ? '#FF3366' : 'transparent',
-              width: 50,
-              height: 50,
-              borderRadius: 25,
-              justifyContent: 'center',
-            }}>
-              <Ionicons name="shirt" size={26} color={focused ? '#FFFFFF' : color} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="gift"
-        options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "gift" : "gift-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: 'Orders',
+          tabBarIcon: ({ color, size }) => <Ionicons name="cube-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "person" : "person-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
         }}
       />
     </Tabs>

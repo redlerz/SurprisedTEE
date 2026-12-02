@@ -10,7 +10,12 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-dark-900 py-20">
       <div className="max-w-3xl mx-auto px-6">
         <h1 className="text-4xl font-black gradient-text mb-4">Privacy Policy</h1>
-        <p className="text-gray-500 mb-12">Last updated: December 2024</p>
+        <p className="text-gray-500 mb-6">Last updated: December 2026</p>
+        <p className="mb-12">
+          App v1 stores a style profile, shipping details, and optional artwork for one-off tees.
+          Account deletion is described below and at the{' '}
+          <a href="/delete-account" className="text-pink-500 hover:underline">delete account</a> page.
+        </p>
 
         <div className="space-y-8 text-gray-300">
           <p>
@@ -67,7 +72,10 @@ export default function PrivacyPage() {
               <li>Access your personal information</li>
               <li>Correct inaccurate data</li>
               <li>Request deletion of your data</li>
-              <li>Cancel your subscription at any time</li>
+              <li>
+                Delete the app account immediately from Profile → Delete account, or request it at{' '}
+                <a href="/delete-account" className="text-pink-500 hover:underline">the account deletion page</a>
+              </li>
             </ul>
           </section>
 

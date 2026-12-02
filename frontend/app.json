@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "SURPRISEtee",
+    "name": "SURPRISE tee",
     "slug": "surprisetee",
+    "owner": "redlerz",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -18,11 +19,13 @@
         "backgroundColor": "#000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.surprisetee.app"
+      "package": "com.surprisetee.app",
+      "versionCode": 100,
+      "permissions": []
     },
     "web": {
       "bundler": "metro",
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -36,18 +39,29 @@
           "backgroundColor": "#000"
         }
       ],
+      "expo-font",
+      "expo-web-browser",
       [
-        "@stripe/stripe-react-native",
+        "expo-image-picker",
         {
-          "merchantIdentifier": "merchant.com.surprisetee.app",
-          "enableGooglePay": true
+          "photosPermission": "SURPRISE tee uses photos you choose so they can be printed on a tee.",
+          "microphonePermission": false
         }
       ],
-      "expo-font",
-      "expo-web-browser"
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_REVERSED_IOS_CLIENT_ID"
+        }
+      ]
     ],
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6831e490-4a7d-439e-bdab-e0a91cefa387"
+      }
     }
   }
 }

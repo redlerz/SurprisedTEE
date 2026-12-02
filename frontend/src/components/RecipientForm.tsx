@@ -1,0 +1,180 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { EU_COUNTRIES, US_COUNTRY, countryName } from '../../../supabase/functions/_shared/regions.ts';
+import { cmFromFeet, kgFromPounds, recommendSize } from '../../../supabase/functions/_shared/sizing.ts';
+import type { Fit, Occasion, Size } from '../../../supabase/functions/_shared/types.ts';
+import { FITS, OCCASIONS, SIZES } from '../../../supabase/functions/_shared/types.ts';
+import { OCCASION_OPTIONS } from '../../../supabase/functions/_shared/quiz.ts';
+import { colors } from '../theme';
+import { Chip, Field } from './ui';
+
+export type RecipientDraft = {
+  forWhom: 'self' | 'gift';
+  name: string;
+  line1: string;
+  line2: string;
+  city: string;
+  regionCode: string;
+  postalCode: string;
+  country: string;
+  email: string;
+  size: Size;
+  occasion: Occasion;
+  needBy: string;
+  giftMessage: string;
+};
+
+export function emptyRecipient(country: string): RecipientDraft {
+  return {
+    forWhom: 'self',
+    name: '',
+    line1: '',
+    line2: '',
+    city: '',
+    regionCode: '',
+    postalCode: '',
+    country,
+    email: '',
+    size: 'M',
+    occasion: 'just_because',
+    needBy: '',
+    giftMessage: '',
+  };
+}
+
+export function RecipientForm({
+  value,
+  onChange,
+}: {
+  value: RecipientDraft;
+  onChange: (next: RecipientDraft) => void;
+}) {
+  const [countriesOpen, setCountriesOpen] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [metric, setMetric] = useState(true);
+  const [height, setHeight] = useState('');
+  const [inches, setInches] = useState('');
+  const [weight, setWeight] = useState('');
+  const [fit, setFit] = useState<Fit>('regular');
+  const [helpNote, setHelpNote] = useState<string | null>(null);
+  const [helpError, setHelpError] = useState<string | null>(null);
+  const patch = (part: Partial<RecipientDraft>) => onChange({ ...value, ...part });
+  const countries = useMemo(() => [US_COUNTRY, ...EU_COUNTRIES], []);
+
+  const applyHelp = () => {
+    try {
+      const heightCm = metric ? Number(height) : cmFromFeet(Number(height), Number(inches || 0));
+      const weightKg = metric ? Number(weight) : kgFromPounds(Number(weight));
+      const result = recommendSize({ heightCm, weightKg, fit });
+      patch({ size: result.size });
+      setHelpNote(result.note);
+      setHelpError(null);
+    } catch (err) {
+      setHelpError(err instanceof Error ? err.message : 'Check the height and weight.');
+    }
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.row}>
+        <Chip label="For me" selected={value.forWhom === 'self'} onPress={() => patch({ forWhom: 'self', giftMessage: '' })} />
+        <Chip label="A gift" selected={value.forWhom === 'gift'} onPress={() => patch({ forWhom: 'gift' })} />
+      </View>
+      <Field label={value.forWhom === 'gift' ? 'Recipient name' : 'Your name'} value={value.name} onChangeText={(name) => patch({ name })} autoCapitalize="words" />
+      <Field label="Street" value={value.line1} onChangeText={(line1) => patch({ line1 })} />
+      <Field label="Apartment, optional" value={value.line2} onChangeText={(line2) => patch({ line2 })} />
+      <Field label="City" value={value.city} onChangeText={(city) => patch({ city })} />
+      <Field
+        label={value.country === 'US' ? 'State' : 'Region, optional'}
+        value={value.regionCode}
+        onChangeText={(regionCode) => patch({ regionCode })}
+        autoCapitalize="characters"
+      />
+      <Field label="Postal code" value={value.postalCode} onChangeText={(postalCode) => patch({ postalCode })} />
+      <Pressable onPress={() => setCountriesOpen((open) => !open)} style={styles.country}>
+        <Text style={styles.countryLabel}>Ship to</Text>
+        <Text style={styles.countryValue}>{countryName(value.country) ?? value.country}</Text>
+      </Pressable>
+      {countriesOpen ? (
+        <View style={styles.row}>
+          {countries.map(([code, name]) => (
+            <Chip key={code} label={name} selected={value.country === code} onPress={() => { patch({ country: code }); setCountriesOpen(false); }} />
+          ))}
+        </View>
+      ) : null}
+      <Text style={styles.label}>Size</Text>
+      <View style={styles.row}>
+        {SIZES.map((size) => (
+          <Chip key={size} label={size} selected={value.size === size} onPress={() => patch({ size })} />
+        ))}
+      </View>
+      <Pressable onPress={() => setHelp((open) => !open)}>
+        <Text style={styles.link}>{help ? 'Hide size help' : 'Help me pick a size'}</Text>
+      </Pressable>
+      {help ? (
+        <View style={styles.help}>
+          <View style={styles.row}>
+            <Chip label="cm / kg" selected={metric} onPress={() => setMetric(true)} />
+            <Chip label="ft / lb" selected={!metric} onPress={() => setMetric(false)} />
+          </View>
+          <Field label={metric ? 'Height (cm)' : 'Height (feet)'} value={height} onChangeText={setHeight} keyboardType="decimal-pad" />
+          {metric ? null : <Field label="Inches" value={inches} onChangeText={setInches} keyboardType="decimal-pad" />}
+          <Field label={metric ? 'Weight (kg)' : 'Weight (lb)'} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
+          <View style={styles.row}>
+            {FITS.map((item) => (
+              <Chip key={item} label={item} selected={fit === item} onPress={() => setFit(item)} />
+            ))}
+          </View>
+          <Pressable onPress={applyHelp} style={styles.apply}>
+            <Text style={styles.applyText}>Recommend a size</Text>
+          </Pressable>
+          {helpNote ? <Text style={styles.note}>{helpNote}</Text> : null}
+          {helpError ? <Text style={styles.error}>{helpError}</Text> : null}
+        </View>
+      ) : null}
+      <Text style={styles.label}>Occasion</Text>
+      <View style={styles.row}>
+        {OCCASIONS.map((id) => (
+          <Chip
+            key={id}
+            label={OCCASION_OPTIONS.find((option) => option.id === id)?.label ?? id}
+            selected={value.occasion === id}
+            onPress={() => patch({ occasion: id })}
+          />
+        ))}
+      </View>
+      <Field label="Need it by (YYYY-MM-DD), optional" value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
+      {value.forWhom === 'gift' ? (
+        <Field
+          label="Gift message (in the box, no price)"
+          value={value.giftMessage}
+          onChangeText={(giftMessage) => patch({ giftMessage })}
+          multiline
+          maxLength={180}
+        />
+      ) : null}
+      <Field label="Email for shipping updates, optional" value={value.email} onChangeText={(email) => patch({ email })} keyboardType="email-address" autoCapitalize="none" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: 12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  label: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  country: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 14,
+  },
+  countryLabel: { color: colors.muted, fontSize: 13 },
+  countryValue: { color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 4 },
+  link: { color: colors.pink, fontWeight: '700' },
+  help: { gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.cardAlt },
+  apply: { alignSelf: 'flex-start' },
+  applyText: { color: colors.teal, fontWeight: '800' },
+  note: { color: colors.text, lineHeight: 20 },
+  error: { color: colors.danger },
+});
