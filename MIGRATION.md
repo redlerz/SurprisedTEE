@@ -9,7 +9,7 @@ v1 sells **one tee at a time**, either:
 
 Shipping is the EU (euros) and the US (dollars). Payments are Stripe one-off Checkout, which is allowed for physical goods. Printing goes through a provider interface; Gelato is the implementation, Printful is the swap.
 
-The Birthday Calendar move (`redlerz/Birthday-buddy`, branch `off-emergent`) kept a small API on Railway because that app needed a long-running Python process. This one does not. The owner asked to avoid a new monthly server, so the API is Supabase Edge Functions on the project the Lovable site already uses: `lvdvcnnvmxupdragddhe`.
+The Birthday Calendar move (`redlerz/Birthday-buddy`, branch `off-emergent`) kept a small API on Railway because that app needed a long-running Python process. This one does not. The API is Supabase Edge Functions on a new project, `ysufoybtedggytbxpgav` (eu-west-3, `https://ysufoybtedggytbxpgav.supabase.co`). The old Lovable project `lvdvcnnvmxupdragddhe` is not used.
 
 ## What was removed
 
@@ -26,10 +26,8 @@ No Emergent-hosted URL, Emergent JWT, or webview Google login remains. Google Si
 
 - Expo SDK 54, package `com.surprisetee.app`, scheme `surprisetee`, dark/pink UI
 - EAS profiles that produce an Android App Bundle for production
-- The existing Supabase tables the Lovable site owns: `profiles`, `subscriptions`, `blog_posts`, `orders`
-- The existing edge functions `create-checkout`, `check-subscription`, `customer-portal` (do not redeploy over them)
 
-New tables are `style_profiles`, `catalog_designs`, `tee_orders`, `print_events`, `deletion_requests`, plus Storage bucket `artwork`. Surprise buyers can select an order but cannot select `design_id` or `design_title`. The catalog is not imported by the app, so the print name is not in the JS bundle.
+The database is only the v1 schema on `ysufoybtedggytbxpgav`: `style_profiles`, `catalog_designs`, `tee_orders`, `print_events`, `deletion_requests`, and Storage bucket `artwork`. There is no dependency on Lovable tables (`profiles`, `subscriptions`, `blog_posts`, `orders`) or on `create-checkout`, `check-subscription`, and `customer-portal`. Migration `20261202120000_v1_one_off.sql` is applied and all 8 functions are deployed. Surprise buyers can select an order but cannot select `design_id` or `design_title`. The catalog is not imported by the app, so the print name is not in the JS bundle.
 
 ## Secrets in the export
 
@@ -64,7 +62,7 @@ Domain rules (quiz match, prices, artwork DPI, gift payload, sealed order DTO) a
 
 ## What you still have to do
 
-The checklist in SETUP.md: migration, secrets, Google clients, upload-key reset, `eas init`, versionCode above whatever Play already has, AAB to internal testing, print files on the 12 catalog rows, real Gelato product UIDs.
+The checklist in SETUP.md. Migration and the 8 functions are already on `ysufoybtedggytbxpgav`. Still open: enable Email and Google auth on that project, Stripe and Gelato secrets, Google OAuth clients, upload-key reset, `eas init`, versionCode above whatever Play already has, AAB to internal testing, print files on the 12 catalog rows, real Gelato product UIDs.
 
 ## What the website still needs
 
@@ -77,9 +75,9 @@ The checklist in SETUP.md: migration, secrets, Google clients, upload-key reset,
 
 The live Lovable site still sells the monthly club and still calls `create-checkout` / `check-subscription` / `customer-portal`. Before v1 is the public product, that site needs to:
 
-1. Publish `https://surprisetee.com/delete-account` (copy `website/src/app/delete-account/`) and put that URL in Play Console → Data deletion. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` so the form hits `request-account-deletion`. Without those, the form falls back to `support@surprisetee.com`.
+1. Publish `https://surprisetee.com/delete-account` (copy `website/src/app/delete-account/`) and put that URL in Play Console → Data deletion. The form already posts to `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/request-account-deletion` with the public anon key.
 2. Stop describing a monthly subscription, the old prices, and any subscriber or star-rating claims. The 2 December export did **not** contain the strings “10K” or “4.9”. The closest claim was “thousands of subscribers”, which is removed here.
-3. Decide what happens to existing `subscriptions` rows. v1 does not read them.
+3. v1 does not read the old Lovable `subscriptions` rows. Those stay on the inaccessible project.
 4. Rewrite privacy and terms so they match one-off tees, Gelato as the printer, and the deletion behaviour above. This repo only adds a short correction on top of the old pages.
 
 ## Play upload key
