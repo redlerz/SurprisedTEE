@@ -10,7 +10,11 @@ export default function TermsPage() {
     <div className="min-h-screen bg-dark-900 py-20">
       <div className="max-w-3xl mx-auto px-6">
         <h1 className="text-4xl font-black gradient-text mb-4">Terms of Service</h1>
-        <p className="text-gray-500 mb-12">Last updated: December 2024</p>
+        <p className="text-gray-500 mb-6">Last updated: December 2024</p>
+        <p className="text-gray-300 mb-12">
+          The Android app v1 sells one-off tees (a sealed surprise, or a custom print) shipped to the EU and the US.
+          The monthly plans described below are the previous club. They are not what the v1 app charges.
+        </p>
 
         <div className="space-y-8 text-gray-300">
           <p>

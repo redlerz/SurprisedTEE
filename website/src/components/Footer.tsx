@@ -58,6 +58,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/delete-account" className="text-gray-500 hover:text-white transition">
+                  Delete account
+                </Link>
+              </li>
+              <li>
                 <a href="mailto:support@surprisetee.com" className="text-gray-500 hover:text-white transition">
                   Contact Us
                 </a>
