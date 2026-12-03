@@ -8,10 +8,12 @@ export class GelatoProvider implements PrintProvider {
   readonly name = 'gelato' as const;
   private readonly apiKey: string;
   private readonly fetchImpl: typeof fetch;
+  private readonly orderType: 'order' | 'draft';
 
-  constructor(apiKey: string, fetchImpl: typeof fetch = fetch) {
+  constructor(apiKey: string, fetchImpl: typeof fetch = fetch, orderType: 'order' | 'draft' = 'order') {
     this.apiKey = apiKey;
     this.fetchImpl = fetchImpl;
+    this.orderType = orderType;
   }
 
   async quote(input: { country: string; productUid: string; currency: 'eur' | 'usd' }): Promise<PrintQuote> {
@@ -48,7 +50,7 @@ export class GelatoProvider implements PrintProvider {
         'Content-Type': 'application/json',
         'X-API-KEY': this.apiKey,
       },
-      body: JSON.stringify(toGelatoOrderBody(job)),
+      body: JSON.stringify({ ...toGelatoOrderBody(job), orderType: this.orderType }),
     });
     const payload = (await response.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!response.ok || !payload.id) {

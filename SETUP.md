@@ -88,14 +88,16 @@ With no Stripe key, the app shows **Pay in sandbox** and `confirm-mock-payment` 
 
 ## 5. Gelato
 
-1. Confirm every tee UID in the Gelato catalog. The code’s default (`apparel_product_gca_t-shirt_…_gco_{colour}_gpr_4-4`) follows Gelato’s documented unisex classic tee pattern and **must be checked**. Override with `GELATO_PRODUCT_UIDS`.
-2. Upload a print file for each `catalog_designs` row and set `print_file_url` to an https URL Gelato can fetch. Until that column is set, a live Gelato submission stays `paid` and writes `provider_error` instead of sending a blank shirt.
-3. Webhook URL: `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/gelato-webhook?secret=YOUR_GELATO_WEBHOOK_SECRET`  
-   (or send header `x-webhook-secret`). The body uses `orderReferenceId`, `fulfillmentStatus`, and `shipment.packages[0].trackingCode` / `trackingUrl`.
-4. Gift orders put the message in order metadata (`giftMessage`) and `hideRetailPrice=true`. The retail price is never sent to Gelato, so it cannot be printed from our payload. Gelato’s own wholesale paperwork is separate — confirm in the Gelato dashboard that the customer slip does not show your retail price. A packing-slip PDF is not generated in v1.
-5. To switch to Printful later, set `PRINT_PROVIDER=printful`, `PRINTFUL_API_KEY`, and `PRINTFUL_VARIANT_IDS`. The app does not change. Printful omits `retail_price` on gift orders and puts the message on `packing_slip`.
+Done on 2026-12-03:
 
-Flat shipping until a quote succeeds: €6.90 in the EU, $7.90 in the US. Tee prices: surprise €34 / $39, custom €39 / $44. Currency follows the ship-to country. The UK is not in v1.
+1. **Product.** Next Level 3600 unisex crewneck, Gelato quality `classic`, front print only (`gpr_4-0`). The code builds the UID from the app colour and size, for example `apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_m_gco_black_gpr_4-0_next-level_3600`. Colours map `navy` to `midnight-navy`, `forest` to `forest-green`, `pink` to `light-pink`. All 36 colour and size UIDs exist in the Gelato catalog. **Sizes are S to 3XL: Gelato has no XS in any classic unisex crewneck, so XS was removed from the app.** `GELATO_PRODUCT_UIDS` is optional and only overrides this.
+2. **Print files.** The 12 starter designs are in the public bucket `catalog-prints` and every `catalog_designs.print_file_url` is set. Source and generator: `backend/print-designs/`.
+3. **Webhook.** Gelato has no API for webhooks. In the Gelato dashboard: Developer, Webhooks, Add webhook. URL `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/gelato-webhook?secret=YOUR_GELATO_WEBHOOK_SECRET`, method POST, event `order_status_updated`, no authorization header. The handler reads Gelato's real payload (`id`, `orderReferenceId`, `fulfillmentStatus`, `items[].fulfillments[].trackingCode/trackingUrl`).
+4. **Draft mode.** The secret `GELATO_ORDER_TYPE=draft` makes every order go to Gelato as a draft: nothing is printed and nothing is charged. It is on now, because Stripe is still in test mode and a test card would otherwise create real print orders. **Before go-live, run `supabase secrets unset GELATO_ORDER_TYPE` (together with switching to the live Stripe key).** Gelato also needs a payment method on the account before real orders are accepted.
+5. Gift orders put the message in order metadata (`giftMessage`) and `hideRetailPrice=true`. The retail price is never sent to Gelato. Confirm in the Gelato dashboard that the customer slip does not show a price. A packing-slip PDF is not generated in v1.
+6. To switch to Printful later, set `PRINT_PROVIDER=printful`, `PRINTFUL_API_KEY`, and `PRINTFUL_VARIANT_IDS`. The app does not change.
+
+Flat shipping is charged: €6.90 in the EU, $7.90 in the US. Gelato's quote for a country-only address has no shipping price, so the flat rate always applies. Tee prices: surprise €34 / $39, custom €39 / $44. Currency follows the ship-to country. The UK is not in v1.
 
 ## 6. Upload key and the Android App Bundle
 

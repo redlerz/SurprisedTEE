@@ -12,8 +12,13 @@ Deno.serve(async (req) => {
   const orderReferenceId = String(payload.orderReferenceId ?? '');
   const fulfillmentStatus = String(payload.fulfillmentStatus ?? '');
   if (!orderReferenceId) return json({ error: 'Missing orderReferenceId.' }, 400);
-  const pack = payload.shipment?.packages?.[0];
-  const eventId = String(payload.eventId ?? `${payload.id ?? orderReferenceId}:${fulfillmentStatus}:${pack?.trackingCode ?? ''}`);
+  // Gelato's order_status_updated puts tracking in items[].fulfillments[]. The older
+  // shipment.packages[] shape is still read in case Gelato sends it.
+  const fulfillment = (payload.items ?? [])
+    .flatMap((item: { fulfillments?: unknown[] }) => item.fulfillments ?? [])
+    .find((f: { trackingCode?: string }) => f?.trackingCode) as { trackingCode?: string; trackingUrl?: string } | undefined;
+  const pack = fulfillment ?? payload.shipment?.packages?.[0];
+  const eventId = String(payload.id ?? payload.eventId ?? `${orderReferenceId}:${fulfillmentStatus}:${pack?.trackingCode ?? ''}`);
   await applyFulfillmentUpdate({
     provider: 'gelato',
     eventId,

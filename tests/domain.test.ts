@@ -241,3 +241,17 @@ describe('print providers', () => {
     assert.match(submission.providerOrderId, /^mock_/);
   });
 });
+
+describe('gelato products', () => {
+  it('maps every app colour and size to a verified Next Level 3600 front-print UID', async () => {
+    const { gelatoProductUid } = await import('../supabase/functions/_shared/print/products.ts');
+    const { GARMENT_COLORS, SIZES } = await import('../supabase/functions/_shared/types.ts');
+    assert.equal(
+      gelatoProductUid('navy', 'XL'),
+      'apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_xl_gco_midnight-navy_gpr_4-0_next-level_3600',
+    );
+    const all = new Set(GARMENT_COLORS.flatMap((c) => SIZES.map((s) => gelatoProductUid(c, s))));
+    assert.equal(all.size, GARMENT_COLORS.length * SIZES.length);
+    assert.equal(gelatoProductUid('black', 'M', '{"black|M":"override"}'), 'override');
+  });
+});

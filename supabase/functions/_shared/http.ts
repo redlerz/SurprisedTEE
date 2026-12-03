@@ -48,6 +48,7 @@ export function providerEnv() {
   return {
     PRINT_PROVIDER: Deno.env.get('PRINT_PROVIDER') ?? '',
     GELATO_API_KEY: Deno.env.get('GELATO_API_KEY') ?? '',
+    GELATO_ORDER_TYPE: Deno.env.get('GELATO_ORDER_TYPE') ?? '',
     PRINTFUL_API_KEY: Deno.env.get('PRINTFUL_API_KEY') ?? '',
     PRINTFUL_VARIANT_IDS: Deno.env.get('PRINTFUL_VARIANT_IDS') ?? '',
   };

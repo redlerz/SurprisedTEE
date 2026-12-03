@@ -1,7 +1,21 @@
 import type { GarmentColor, Size } from '../types.ts';
 
+/**
+ * Next Level 3600 unisex crewneck (Gelato "classic" quality, 100% cotton, front print only,
+ * DTG "4-0"). Verified against the Gelato product catalog on 2026-12-03: every colour below
+ * exists in S to 3XL. Gelato has no XS in any classic unisex crewneck, so XS is not sold.
+ * Fulfilment country is chosen by Gelato from the ship-to address (EU and US both work).
+ */
+const GELATO_COLOUR: Record<GarmentColor, string> = {
+  white: 'white',
+  black: 'black',
+  navy: 'midnight-navy',
+  sand: 'sand',
+  forest: 'forest-green',
+  pink: 'light-pink',
+};
+
 const SIZE_CODE: Record<Size, string> = {
-  XS: 'xs',
   S: 's',
   M: 'm',
   L: 'l',
@@ -10,15 +24,11 @@ const SIZE_CODE: Record<Size, string> = {
   '3XL': '3xl',
 };
 
-/**
- * Gelato's documented unisex classic tee UID pattern. Confirm every UID in the
- * Gelato product catalog before taking live orders, or replace the map with
- * the GELATO_PRODUCT_UIDS secret (JSON object keyed "colour|size").
- */
 export function defaultGelatoProductUid(color: GarmentColor, size: Size): string {
-  return `apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_${SIZE_CODE[size]}_gco_${color}_gpr_4-4`;
+  return `apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_${SIZE_CODE[size]}_gco_${GELATO_COLOUR[color]}_gpr_4-0_next-level_3600`;
 }
 
+/** Optional GELATO_PRODUCT_UIDS secret (JSON keyed "colour|size") overrides the default. */
 export function gelatoProductUid(color: GarmentColor, size: Size, overridesJson?: string | null): string {
   if (overridesJson) {
     try {
@@ -26,7 +36,7 @@ export function gelatoProductUid(color: GarmentColor, size: Size, overridesJson?
       const hit = overrides[`${color}|${size}`];
       if (hit) return hit;
     } catch {
-      // Fall through to the documented pattern and surface a bad secret in logs at the call site.
+      // Fall through to the verified default.
     }
   }
   return defaultGelatoProductUid(color, size);

@@ -84,6 +84,10 @@ export function toPrintfulOrderBody(job: PrintJob, variantId: number): Record<st
 
 export function gelatoFulfillmentToStatus(fulfillmentStatus: string): string {
   const map: Record<string, string> = {
+    draft: 'submitted_to_print',
+    pending_approval: 'submitted_to_print',
+    not_connected: 'submitted_to_print',
+    on_hold: 'submitted_to_print',
     created: 'submitted_to_print',
     uploading: 'submitted_to_print',
     passed: 'in_production',
