@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ErrorText, Field, PrimaryButton, Subtitle, Title } from '../../src/components/ui';
 import { useAuth } from '../../src/lib/auth';
 import { useStore } from '../../src/store/useStore';
-import { colors } from '../../src/theme';
+import { Screen } from '../../src/components/Screen';
+import { colors, fonts, palette, sticker, type } from '../../src/theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <Screen edges={['top']}>
       <ScrollView contentContainerStyle={styles.body}>
         <Title>Profile</Title>
         {auth.user ? (
@@ -86,17 +86,16 @@ export default function ProfileScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 14 },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 6 },
-  kicker: { color: colors.pink, fontWeight: '800', fontSize: 12, letterSpacing: 0.6 },
-  cardTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
-  copy: { color: colors.muted, lineHeight: 20 },
-  link: { color: colors.text, fontWeight: '700' },
-  danger: { marginTop: 12, gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  kicker: type.kicker,
+  cardTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
+  copy: { color: colors.muted, lineHeight: 20, fontFamily: fonts.body },
+  link: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
+  danger: { marginTop: 12, gap: 10, paddingTop: 16, borderTopWidth: 3, borderTopColor: palette.ink },
 });

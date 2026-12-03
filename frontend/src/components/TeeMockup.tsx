@@ -1,8 +1,10 @@
-import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
-import { GARMENT_HEX, inkFor } from '../theme';
+import { GARMENT_HEX, colors, fonts, inkFor, palette, sticker } from '../theme';
+import { CHEST, TEE_VIEWBOX, TeeArt } from './TeeArt';
 
+/** Live mockup: the drawn tee in the chosen colour with the artwork or words on the chest. */
 export function TeeMockup({
   color,
   imageUri,
@@ -17,34 +19,59 @@ export function TeeMockup({
   small?: boolean;
 }) {
   const ink = inkFor(color);
+  const [box, setBox] = useState(260);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox(Math.min(width - 24, height - 16, 300));
+  };
+  // Map the chest area of the 240 drawing onto the rendered square.
+  const k = box / TEE_VIEWBOX.size;
+  const chest = {
+    left: (CHEST.x - TEE_VIEWBOX.x) * k,
+    top: (CHEST.y - TEE_VIEWBOX.y) * k,
+    width: CHEST.w * k,
+    height: CHEST.h * k,
+  };
+  // Shrink long words so they fit the chest (adjustsFontSizeToFit is native-only).
+  const longest = Math.max(1, ...(text ?? '').split(/\s+/).map((w) => w.length));
+  const fit = (chest.width * 0.98) / (longest * 0.56);
+  const word = Math.min(small ? 13 * (box / 260) : 30 * (box / 260), fit);
   return (
-    <View style={[styles.wrap, { backgroundColor: GARMENT_HEX[color] }]}>
-      <View style={[styles.sleeve, styles.left, { backgroundColor: GARMENT_HEX[color] }]} />
-      <View style={[styles.sleeve, styles.right, { backgroundColor: GARMENT_HEX[color] }]} />
-      <View style={styles.neck} />
-      <View style={styles.print}>
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
-        ) : text ? (
-          <Text style={[styles.word, small && styles.chest, { color: ink }]} numberOfLines={2}>
-            {text}
-          </Text>
-        ) : null}
-        {subtitle ? (
-          <Text style={[styles.sub, { color: ink }]} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        ) : null}
+    <View style={styles.panel} onLayout={onLayout}>
+      <View style={{ width: box, height: box }}>
+        <TeeArt size={box} fill={GARMENT_HEX[color]} />
+        <View
+          style={[styles.chest, chest, small && styles.chestSmall]}
+          pointerEvents="none"
+        >
+          {imageUri ? (
+            <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
+          ) : text ? (
+            <Text
+              style={[styles.word, { color: ink, fontSize: word, lineHeight: word * 1.05 }]}
+              numberOfLines={small ? 2 : 3}
+              adjustsFontSizeToFit
+            >
+              {text}
+            </Text>
+          ) : null}
+          {subtitle ? (
+            <Text style={[styles.sub, { color: ink, fontSize: Math.max(10, word * 0.4) }]} numberOfLines={2}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   );
 }
 
+/** Surprise orders: the surprised-face tee, sealed. */
 export function SealedTee() {
   return (
     <View style={styles.sealed}>
-      <View style={styles.seal}>
-        <Text style={styles.sealMark}>S</Text>
+      <View style={styles.sealArt}>
+        <TeeArt size={200} fill={palette.pink} face />
       </View>
       <Text style={styles.sealedTitle}>Mystery locked in</Text>
       <Text style={styles.sealedCopy}>
@@ -55,48 +82,25 @@ export function SealedTee() {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    height: 280,
-    borderRadius: 28,
+  panel: {
+    ...sticker(palette.lilac, 6, 4),
+    height: 300,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
-  sleeve: { position: 'absolute', top: 36, width: 54, height: 70, borderRadius: 16, opacity: 0.85 },
-  left: { left: -10, transform: [{ rotate: '18deg' }] },
-  right: { right: -10, transform: [{ rotate: '-18deg' }] },
-  neck: {
-    position: 'absolute',
-    top: 0,
-    width: 70,
-    height: 22,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    backgroundColor: '#0a0a0a55',
-  },
-  print: { width: '62%', minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  image: { width: '100%', height: 140 },
-  word: { fontSize: 32, fontWeight: '800', textAlign: 'center' },
-  chest: { fontSize: 16 },
-  sub: { fontSize: 14, textAlign: 'center', opacity: 0.8 },
+  chest: { position: 'absolute', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  chestSmall: { justifyContent: 'flex-start', alignItems: 'flex-end', paddingTop: 6 },
+  image: { width: '100%', height: '100%' },
+  word: { fontFamily: fonts.display, textAlign: 'center' },
+  sub: { fontFamily: fonts.bodyBold, textAlign: 'center', opacity: 0.85 },
   sealed: {
-    backgroundColor: '#141414',
-    borderRadius: 28,
-    padding: 24,
+    ...sticker(palette.mint, 6, 4),
+    padding: 22,
     alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
+    gap: 8,
   },
-  seal: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: '#FF3366',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sealMark: { color: '#fff', fontSize: 36, fontWeight: '900' },
-  sealedTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  sealedCopy: { color: '#8e8e93', textAlign: 'center', lineHeight: 20 },
+  sealArt: { transform: [{ rotate: '-4deg' }], marginBottom: 4 },
+  sealedTitle: { fontFamily: fonts.display, color: colors.text, fontSize: 28 },
+  sealedCopy: { fontFamily: fonts.body, color: colors.text, textAlign: 'center', lineHeight: 20 },
 });

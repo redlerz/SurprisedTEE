@@ -5,7 +5,7 @@ import { cmFromFeet, kgFromPounds, recommendSize } from '../../../supabase/funct
 import type { Fit, Occasion, Size } from '../../../supabase/functions/_shared/types.ts';
 import { FITS, OCCASIONS, SIZES } from '../../../supabase/functions/_shared/types.ts';
 import { OCCASION_OPTIONS } from '../../../supabase/functions/_shared/quiz.ts';
-import { colors } from '../theme';
+import { colors, fonts, palette, sticker } from '../theme';
 import { Chip, Field } from './ui';
 
 export type RecipientDraft = {
@@ -161,20 +161,14 @@ export function RecipientForm({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  label: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  country: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-  },
-  countryLabel: { color: colors.muted, fontSize: 13 },
-  countryValue: { color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 4 },
-  link: { color: colors.pink, fontWeight: '700' },
-  help: { gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.cardAlt },
+  label: { color: colors.text, fontSize: 13, fontFamily: fonts.bodyBold },
+  country: { ...sticker(palette.white, 3, 3), borderRadius: 18, padding: 14, marginRight: 3 },
+  countryLabel: { color: colors.muted, fontSize: 13, fontFamily: fonts.bodySemi },
+  countryValue: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 4 },
+  link: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
+  help: { ...sticker(palette.cream, 3, 3), gap: 10, padding: 12, borderRadius: 18 },
   apply: { alignSelf: 'flex-start' },
-  applyText: { color: colors.teal, fontWeight: '800' },
-  note: { color: colors.text, lineHeight: 20 },
-  error: { color: colors.danger },
+  applyText: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
+  note: { color: colors.text, lineHeight: 20, fontFamily: fonts.body },
+  error: { color: colors.danger, lineHeight: 20, fontFamily: fonts.bodyBold },
 });

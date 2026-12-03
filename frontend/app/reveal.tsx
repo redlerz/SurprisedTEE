@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ErrorText, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { saveProfile } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { useStore } from '../src/store/useStore';
-import { colors } from '../src/theme';
+import { Screen } from '../src/components/Screen';
+import { TeeArt } from '../src/components/TeeArt';
+import { colors, fonts, palette, sticker, type } from '../src/theme';
 
 export default function RevealScreen() {
   const router = useRouter();
@@ -17,12 +18,12 @@ export default function RevealScreen() {
 
   if (!profile) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <Screen>
         <View style={styles.body}>
           <Title>No profile yet</Title>
           <PrimaryButton label="Take the quiz" onPress={() => router.replace('/quiz')} />
         </View>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -44,8 +45,11 @@ export default function RevealScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.art} pointerEvents="none">
+          <TeeArt size={190} face />
+        </View>
         <Text style={styles.kicker}>Your style profile</Text>
         <Title>{profile.title}</Title>
         <Subtitle>{profile.summary}</Subtitle>
@@ -62,14 +66,14 @@ export default function RevealScreen() {
         />
         <PrimaryButton label="Browse without saving" secondary onPress={() => router.replace('/(tabs)')} />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  art: { alignSelf: 'center', transform: [{ rotate: '-5deg' }], marginVertical: 8 },
   body: { padding: 20, gap: 16 },
-  kicker: { color: colors.pink, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16 },
-  cardText: { color: colors.text, lineHeight: 22 },
+  kicker: type.kicker,
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  cardText: { color: colors.text, lineHeight: 22, fontFamily: fonts.body },
 });

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { getLocales } from 'expo-localization';
@@ -17,7 +16,8 @@ import { useAuth } from '../src/lib/auth';
 import { isSupabaseConfigured, requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
-import { GARMENT_HEX, colors, inkFor } from '../src/theme';
+import { Screen } from '../src/components/Screen';
+import { colors, fonts, hardShadow, palette, sticker, type, GARMENT_HEX, inkFor } from '../src/theme';
 
 type Step = 'source' | 'edit' | 'ship' | 'review';
 
@@ -151,7 +151,7 @@ export default function CustomScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.back} onPress={() => router.back()}>Back</Text>
         {step === 'source' ? (
@@ -188,7 +188,7 @@ export default function CustomScreen() {
             <Text style={styles.label}>Tee colour</Text>
             <View style={styles.row}>
               {GARMENT_COLORS.map((color) => (
-                <Pressable key={color} onPress={() => setGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
+                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`${color} tee`} accessibilityState={{ selected: garment === color }} onPress={() => setGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
               ))}
             </View>
             {warning ? <Text style={styles.warn}>{warning}</Text> : null}
@@ -242,21 +242,20 @@ export default function CustomScreen() {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 14, paddingBottom: 48 },
-  back: { color: colors.pink, fontWeight: '700' },
+  back: { alignSelf: 'flex-start', fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, overflow: 'hidden', ...hardShadow(3) },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  label: { color: colors.muted, fontWeight: '700' },
-  swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line },
-  swatchOn: { borderColor: colors.pink, borderWidth: 3 },
-  warn: { color: '#f0d78c', lineHeight: 20 },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 6 },
-  line: { color: colors.text, lineHeight: 22 },
-  price: { color: colors.teal, fontSize: 22, fontWeight: '800' },
+  label: { color: colors.text, fontSize: 13, fontFamily: fonts.bodyBold },
+  swatch: { width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: palette.ink },
+  swatchOn: { borderWidth: 4, transform: [{ scale: 1.12 }], ...hardShadow(3) },
+  warn: { ...sticker(palette.cream, 3, 3), borderRadius: 14, padding: 12, color: colors.text, lineHeight: 20, fontFamily: fonts.bodySemi, overflow: 'hidden' },
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  line: { color: colors.text, lineHeight: 22, fontFamily: fonts.body },
+  price: { color: colors.price, fontSize: 26, fontFamily: fonts.display, marginTop: 6 },
   hidden: { width: 0, height: 0 },
 });

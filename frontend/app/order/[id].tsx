@@ -1,13 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { formatMoney } from '../../../supabase/functions/_shared/pricing.ts';
 import type { PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import { getOrder } from '../../src/lib/api';
 import { STATUS_FLOW, statusLabel } from '../../src/lib/status';
 import { SealedTee, TeeMockup } from '../../src/components/TeeMockup';
-import { colors } from '../../src/theme';
+import { Screen } from '../../src/components/Screen';
+import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
 
 export default function OrderScreen() {
@@ -30,7 +30,7 @@ export default function OrderScreen() {
   const reached = order ? STATUS_FLOW.indexOf(order.status) : -1;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.nav}>
           <Link href="/(tabs)/orders" style={styles.back}>Orders</Link>
@@ -82,23 +82,22 @@ export default function OrderScreen() {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 14 },
-  nav: { flexDirection: 'row', gap: 16 },
-  back: { color: colors.pink, fontWeight: '700' },
-  title: { color: colors.text, fontSize: 32, fontWeight: '800' },
-  status: { color: colors.teal, fontWeight: '800' },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 6 },
-  step: { color: colors.muted, fontSize: 15 },
-  stepOn: { color: colors.text, fontWeight: '700' },
-  line: { color: colors.text, lineHeight: 22 },
-  muted: { color: colors.muted, lineHeight: 20 },
-  price: { color: colors.teal, fontSize: 20, fontWeight: '800', marginTop: 4 },
-  error: { color: colors.danger, lineHeight: 20 },
-  link: { color: colors.pink, fontWeight: '800' },
+  nav: { flexDirection: 'row', gap: 12 },
+  back: { alignSelf: 'flex-start', fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, overflow: 'hidden', ...hardShadow(3) },
+  title: { color: colors.text, fontSize: 38, lineHeight: 40, fontFamily: fonts.display },
+  status: { ...type.kicker, backgroundColor: palette.cobalt, color: palette.white, fontSize: 12 },
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  step: { color: colors.muted, fontSize: 15, fontFamily: fonts.body },
+  stepOn: { color: colors.text, fontFamily: fonts.bodyBold },
+  line: { color: colors.text, lineHeight: 22, fontFamily: fonts.body },
+  muted: { color: colors.muted, lineHeight: 20, fontFamily: fonts.body },
+  price: { color: colors.price, fontSize: 26, fontFamily: fonts.display, marginTop: 6 },
+  error: { color: colors.danger, lineHeight: 20, fontFamily: fonts.bodyBold },
+  link: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
 });

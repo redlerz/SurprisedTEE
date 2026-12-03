@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { formatMoney } from '../../../supabase/functions/_shared/pricing.ts';
 import type { PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import { listOrders } from '../../src/lib/api';
 import { useAuth } from '../../src/lib/auth';
-import { colors } from '../../src/theme';
+import { Screen } from '../../src/components/Screen';
+import { colors, fonts, palette, sticker } from '../../src/theme';
 import { statusLabel } from '../../src/lib/status';
 
 export default function OrdersScreen() {
@@ -35,7 +35,7 @@ export default function OrdersScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <Screen edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.pink} />}
@@ -52,17 +52,16 @@ export default function OrdersScreen() {
           </Pressable>
         ))}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 12 },
-  title: { color: colors.text, fontSize: 34, fontWeight: '800' },
-  muted: { color: colors.muted, lineHeight: 20 },
-  error: { color: colors.danger },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 4 },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  price: { color: colors.teal, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 38, lineHeight: 40, fontFamily: fonts.display },
+  muted: { color: colors.muted, lineHeight: 20, fontFamily: fonts.body },
+  error: { color: colors.danger, lineHeight: 20, fontFamily: fonts.bodyBold },
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  cardTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
+  price: { color: colors.price, fontSize: 26, fontFamily: fonts.display, marginTop: 6 },
 });

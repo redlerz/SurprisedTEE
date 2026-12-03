@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Polygon } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
@@ -13,7 +13,45 @@ import {
 } from '../../supabase/functions/_shared/quiz.ts';
 import { Chip, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { useStore } from '../src/store/useStore';
-import { colors } from '../src/theme';
+import { Screen } from '../src/components/Screen';
+import { TeeArt } from '../src/components/TeeArt';
+import { colors, fonts, hardShadow, palette } from '../src/theme';
+
+const QUIZ_HEX: Record<string, string> = {
+  black: '#1E1E1E',
+  white: '#F7F4EF',
+  navy: '#1B2A4A',
+  sand: '#D9C7A3',
+  forest: '#1E3A32',
+  red: '#E5372F',
+  pink: '#FF4F9A',
+  yellow: '#FFD93B',
+};
+
+function burst(cx: number, cy: number, inner: number, outer: number, points: number) {
+  const out: string[] = [];
+  for (let i = 0; i < points * 2; i += 1) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (Math.PI * i) / points + 0.05;
+    out.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return out.join(' ');
+}
+
+/** The "?!" tee on a starburst. Tinted with the first colour picked on step 1. */
+function MysteryStage({ tint }: { tint: string }) {
+  return (
+    <View style={styles.stage} pointerEvents="none">
+      <Svg width={320} height={290} viewBox="0 0 320 290" style={StyleSheet.absoluteFill}>
+        <Polygon points={burst(160, 145, 106, 140, 14)} fill="#fff" stroke={palette.ink} strokeWidth={4} strokeLinejoin="round" />
+        <Polygon points={burst(160, 145, 84, 106, 14)} fill={palette.mint} />
+      </Svg>
+      <View style={{ transform: [{ rotate: '-4deg' }] }}>
+        <TeeArt size={220} fill={tint} mystery />
+      </View>
+    </View>
+  );
+}
 
 const STEPS = ['colours', 'vibe', 'avoid', 'occasion', 'boldness', 'fit'] as const;
 
@@ -53,8 +91,10 @@ export default function QuizScreen() {
     }
   };
 
+  const tint = QUIZ_HEX[answers.colours?.[0] ?? ''] ?? palette.pink;
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <View style={styles.top}>
         <Text style={styles.count}>{step + 1} of {STEPS.length}</Text>
         <Pressable
@@ -65,6 +105,11 @@ export default function QuizScreen() {
         >
           <Text style={styles.skip}>Skip</Text>
         </Pressable>
+      </View>
+      <View style={styles.progress}>
+        {STEPS.map((name, index) => (
+          <View key={name} style={[styles.seg, index <= step && styles.segOn]} />
+        ))}
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         {key === 'colours' ? (
@@ -78,6 +123,7 @@ export default function QuizScreen() {
                   <Chip
                     key={option.id}
                     label={option.label}
+                    swatch={QUIZ_HEX[option.id]}
                     selected={selected}
                     onPress={() => {
                       tap();
@@ -117,7 +163,7 @@ export default function QuizScreen() {
         ) : null}
         {key === 'occasion' ? (
           <>
-            <Title>What's it for?</Title>
+            <Title>{"What's it for?"}</Title>
             <View style={styles.chips}>
               {OCCASION_OPTIONS.map((option) => (
                 <Chip key={option.id} label={option.label} selected={answers.occasion === option.id} onPress={() => choose({ occasion: option.id })} />
@@ -145,6 +191,7 @@ export default function QuizScreen() {
             </View>
           </>
         ) : null}
+        {key !== 'vibe' ? <MysteryStage tint={tint} /> : null}
       </ScrollView>
       {key === 'colours' ? (
         <View style={styles.footer}>
@@ -155,22 +202,46 @@ export default function QuizScreen() {
           <Text style={styles.skip}>Back</Text>
         </Pressable>
       ) : null}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
+const pill = {
+  fontFamily: fonts.bodyBold,
+  fontSize: 14,
+  color: colors.text,
+  backgroundColor: palette.white,
+  borderWidth: 3,
+  borderColor: palette.ink,
+  borderRadius: 999,
+  paddingHorizontal: 14,
+  paddingVertical: 5,
+  overflow: 'hidden' as const,
+};
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8 },
-  count: { color: colors.muted, fontWeight: '700' },
-  skip: { color: colors.pink, fontWeight: '700' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
+  count: { color: colors.text, fontFamily: fonts.bodyBold, fontSize: 14 },
+  skip: { ...pill, ...hardShadow(3) },
+  progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 14 },
+  seg: { flex: 1, height: 14, borderRadius: 8, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.ink },
+  segOn: { backgroundColor: palette.pink },
   body: { padding: 20, gap: 16, paddingBottom: 40 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  stack: { gap: 10 },
-  choice: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.line },
-  choiceOn: { borderColor: colors.pink },
-  choiceTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  choiceHint: { color: colors.muted, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 4 },
+  stack: { gap: 12 },
+  choice: {
+    backgroundColor: palette.white,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    marginRight: 5,
+    ...hardShadow(5),
+  },
+  choiceOn: { backgroundColor: palette.pink, transform: [{ rotate: '-1deg' }] },
+  choiceTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
+  choiceHint: { color: colors.text, marginTop: 4, fontFamily: fonts.body },
+  stage: { alignSelf: 'center', width: 320, height: 290, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   footer: { padding: 20 },
-  back: { padding: 20 },
+  back: { padding: 20, alignSelf: 'flex-start' },
 });

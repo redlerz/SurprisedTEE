@@ -9,7 +9,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { colors } from '../theme';
+import { colors, fonts, hardShadow, palette, radii, sticker } from '../theme';
 
 export function Title({ children }: { children: string }) {
   return <Text style={styles.title}>{children}</Text>;
@@ -57,10 +57,13 @@ export function Chip({
   label,
   selected,
   onPress,
+  swatch,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
+  /** Optional colour dot shown before the label. */
+  swatch?: string;
 }) {
   return (
     <Pressable
@@ -69,6 +72,7 @@ export function Chip({
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected]}
     >
+      {swatch ? <View style={[styles.swatch, { backgroundColor: swatch }]} /> : null}
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -79,7 +83,7 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
-        placeholderTextColor={colors.muted}
+        placeholderTextColor="#8A8475"
         {...props}
         style={[styles.input, props.multiline && styles.inputMulti, props.style]}
       />
@@ -97,52 +101,72 @@ export function ErrorText({ children }: { children: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
-  subtitle: { color: colors.muted, fontSize: 16, lineHeight: 22, marginTop: 8 },
+  title: { color: colors.text, fontSize: 38, lineHeight: 40, fontFamily: fonts.display },
+  subtitle: { color: colors.muted, fontSize: 16, lineHeight: 22, marginTop: 6, fontFamily: fonts.body },
   button: {
-    backgroundColor: colors.pink,
-    borderRadius: 999,
-    minHeight: 54,
+    backgroundColor: palette.cobalt,
+    borderRadius: radii.pill,
+    borderWidth: 4,
+    borderColor: palette.ink,
+    minHeight: 58,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
+    marginRight: 5,
+    ...hardShadow(5),
   },
-  buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.line },
-  buttonDisabled: { opacity: 0.5 },
-  pressed: { opacity: 0.85 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  buttonTextSecondary: { color: colors.text },
+  buttonSecondary: { backgroundColor: palette.white, borderWidth: 3, ...hardShadow(4) },
+  buttonDisabled: { backgroundColor: '#B9BDF5', boxShadow: `3px 3px 0px ${palette.ink}` },
+  pressed: { transform: [{ translateX: 3 }, { translateY: 3 }], boxShadow: `2px 2px 0px ${palette.ink}` },
+  buttonText: { color: '#fff', fontSize: 21, fontFamily: fonts.display, letterSpacing: 0.4 },
+  buttonTextSecondary: { color: colors.text, fontSize: 16, fontFamily: fonts.bodyBold, letterSpacing: 0 },
   chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: colors.card,
+    borderRadius: radii.pill,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    paddingHorizontal: 17,
+    paddingVertical: 9,
+    backgroundColor: palette.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    ...hardShadow(4),
   },
-  chipSelected: { backgroundColor: colors.pink, borderColor: colors.pink },
-  chipText: { color: colors.text, fontWeight: '600' },
-  chipTextSelected: { color: '#fff' },
+  swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: palette.ink },
+  chipSelected: { backgroundColor: palette.pink, transform: [{ rotate: '-2deg' }] },
+  chipText: { color: colors.text, fontFamily: fonts.bodyBold, fontSize: 15 },
+  chipTextSelected: { color: colors.text },
   field: { gap: 6 },
-  fieldLabel: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  fieldLabel: { color: colors.text, fontSize: 13, fontFamily: fonts.bodyBold },
   input: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: palette.white,
+    borderRadius: radii.md,
+    borderWidth: 3,
+    borderColor: palette.ink,
     color: colors.text,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
+    fontFamily: fonts.body,
+    ...hardShadow(3),
   },
   inputMulti: { minHeight: 90, textAlignVertical: 'top' },
   card: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
+    ...sticker(palette.white, 5, 3),
     padding: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
     gap: 8,
   },
-  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
+  error: {
+    color: palette.white,
+    backgroundColor: colors.danger,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    borderRadius: radii.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    overflow: 'hidden',
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: fonts.bodyBold,
+  },
 });

@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '../src/lib/auth';
 import { useStore } from '../src/store/useStore';
-import { colors } from '../src/theme';
+import { Halftone } from '../src/components/Screen';
+import { TeeArt } from '../src/components/TeeArt';
+import { Wordmark } from '../src/components/Wordmark';
+import { colors, palette } from '../src/theme';
 
 export default function Index() {
   const hydrate = useStore((state) => state.hydrate);
@@ -18,9 +21,12 @@ export default function Index() {
   if (!ready || !auth.ready) {
     return (
       <View style={styles.splash}>
-        <Text style={styles.brand}>SURPRISE</Text>
-        <Text style={styles.accent}>tee</Text>
-        <ActivityIndicator color={colors.pink} style={{ marginTop: 24 }} />
+        <Halftone />
+        <TeeArt size={180} face />
+        <View style={{ marginTop: 18 }}>
+          <Wordmark height={52} />
+        </View>
+        <ActivityIndicator color={palette.ink} style={{ marginTop: 24 }} />
       </View>
     );
   }
@@ -31,6 +37,4 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   splash: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  brand: { color: colors.text, fontSize: 42, fontWeight: '900' },
-  accent: { color: colors.pink, fontSize: 42, fontWeight: '900', marginTop: -8 },
 });

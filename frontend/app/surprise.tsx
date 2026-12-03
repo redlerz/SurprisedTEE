@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getLocales } from 'expo-localization';
 import { formatMoney } from '../../supabase/functions/_shared/pricing.ts';
@@ -14,7 +13,8 @@ import { requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
 import { useStore } from '../src/store/useStore';
-import { colors } from '../src/theme';
+import { Screen } from '../src/components/Screen';
+import { colors, fonts, hardShadow, palette, sticker } from '../src/theme';
 
 export default function SurpriseScreen() {
   const router = useRouter();
@@ -37,13 +37,13 @@ export default function SurpriseScreen() {
 
   if (!profile) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <Screen>
         <View style={styles.body}>
           <Title>Start with the quiz</Title>
           <Subtitle>A surprise tee is matched to a style profile. It takes six taps, and you can do it as a guest.</Subtitle>
           <PrimaryButton label="Take the quiz" onPress={() => router.replace('/quiz')} />
         </View>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -74,7 +74,7 @@ export default function SurpriseScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.back} onPress={() => (step === 'review' ? setStep('ship') : router.back())}>Back</Text>
         {step === 'ship' ? (
@@ -105,16 +105,15 @@ export default function SurpriseScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 14, paddingBottom: 40 },
-  back: { color: colors.pink, fontWeight: '700' },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 6 },
-  line: { color: colors.text, lineHeight: 22 },
-  price: { color: colors.teal, fontSize: 22, fontWeight: '800', marginTop: 6 },
-  hint: { color: colors.muted, lineHeight: 20 },
+  back: { alignSelf: 'flex-start', fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, overflow: 'hidden', ...hardShadow(3) },
+  card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
+  line: { color: colors.text, lineHeight: 22, fontFamily: fonts.body },
+  price: { color: colors.price, fontSize: 26, fontFamily: fonts.display, marginTop: 6 },
+  hint: { color: colors.muted, lineHeight: 19, fontFamily: fonts.body, fontSize: 13 },
 });

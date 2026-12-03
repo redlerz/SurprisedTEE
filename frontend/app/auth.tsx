@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ErrorText, Field, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { saveProfile } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { useStore } from '../src/store/useStore';
-import { colors } from '../src/theme';
+import { Screen } from '../src/components/Screen';
+import { colors, fonts, hardShadow, palette, sticker } from '../src/theme';
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -58,7 +58,7 @@ export default function AuthScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => router.back()}>
           <Text style={styles.back}>Back</Text>
@@ -89,14 +89,13 @@ export default function AuthScreen() {
           <Text style={styles.switch}>{mode === 'sign-up' ? 'I already have an account' : 'Need an account?'}</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
   body: { padding: 20, gap: 14 },
-  back: { color: colors.pink, fontWeight: '700' },
-  notice: { color: colors.teal, lineHeight: 20 },
-  switch: { color: colors.text, textAlign: 'center', fontWeight: '700' },
+  back: { alignSelf: 'flex-start', fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5, overflow: 'hidden', ...hardShadow(3) },
+  notice: { ...sticker(palette.mint, 3, 3), borderRadius: 14, padding: 12, color: colors.text, lineHeight: 20, fontFamily: fonts.bodySemi, overflow: 'hidden' },
+  switch: { color: colors.link, textAlign: 'center', fontFamily: fonts.bodyBold, textDecorationLine: 'underline', paddingVertical: 6 },
 });
