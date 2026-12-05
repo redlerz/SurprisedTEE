@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your account · SURPRISE tee</title>
+<meta name="description" content="How to delete your SURPRISE tee account and data, in the app or from the web, and what is kept.">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="preload" href="/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><img src="/icon.png" alt="" width="48" height="48"><a class="brand" href="/">SURPRISE tee</a>
+<nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a></nav></header>
+<main>
+<div class="card">
+<h1>Delete your SURPRISE tee account</h1>
+<p class="meta">App: SURPRISE tee · Package: <code>com.surprisetee.app</code> · Last updated 5 December 2026</p>
+<p>You can delete your account and the personal data tied to it at any time. Do it in the app for an instant result, or from this page if you cannot open the app.</p>
+
+<h2>Option 1: in the app (immediate)</h2>
+<ol>
+<li>Open SURPRISE tee and sign in with the same email or Google account.</li>
+<li>Go to the <strong>Profile</strong> tab.</li>
+<li>Scroll to <strong>Delete account</strong>, tap it, type <strong>DELETE</strong> and confirm.</li>
+</ol>
+<p>Your account is deleted straight away and you are signed out.</p>
+
+<h2>Option 2: from this page</h2>
+<p>Enter the email address of your account. We check that you own it by replying to that address, then delete the account <strong>within 30 days</strong> (usually much sooner). You do not need to install the app. We do not say here whether an email has an account.</p>
+<form id="del" novalidate>
+<label for="email">Email address on your account</label>
+<input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+<button class="btn" type="submit" id="go">Request deletion</button>
+<p id="status" role="status" aria-live="polite"></p>
+</form>
+<p>No form? Email <a href="mailto:support@surprisetee.com?subject=Delete%20my%20SURPRISE%20tee%20account">support@surprisetee.com</a> from the address on your account with the subject "Delete my SURPRISE tee account".</p>
+
+<h2>What is deleted</h2>
+<ul>
+<li>Your sign-in: email, name, password and Google sign-in link.</li>
+<li>Your style profile (quiz answers and the title and summary we made from them).</li>
+<li>Artwork you uploaded.</li>
+<li>On your past orders: recipient name, delivery address, recipient email, gift message, custom text and quiz answers. The order is no longer linked to you.</li>
+</ul>
+<p>Deletion cannot be undone.</p>
+
+<h2>What is kept, and for how long</h2>
+<ul>
+<li><strong>Order records without personal details</strong> (price, currency, country, size, status, dates, tracking number and payment and print reference IDs): kept as long as tax and accounting law requires, which can be up to 10 years depending on the country. They are not linked to your name or address.</li>
+<li><strong>Stripe</strong> keeps payment records, and <strong>Gelato</strong> keeps print and shipping records, under their own privacy policies and legal duties. We cannot delete those for you, but you can ask them directly.</li>
+<li><strong>Our email correspondence</strong> with you, if any, as long as needed to handle any claim or dispute. Ask us if you want it removed.</li>
+<li><strong>A record that you asked for deletion</strong> (your email address, the date and the result): kept for up to 3 years, only to show that we complied.</li>
+</ul>
+<div class="note"><strong>Tee still in production?</strong> If you delete while an order is being printed or shipped, the delivery details are erased from our records. Contact us first if you want that parcel to arrive, or if you want it cancelled before printing.</div>
+
+<h2>Questions</h2>
+<p><a href="mailto:support@surprisetee.com">support@surprisetee.com</a> · <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of sale</a></p>
+
+</div>
+</main>
+<footer><a href="/privacy">Privacy policy</a><a href="/terms">Terms of sale</a><a href="/delete-account">Delete account</a><br>
+SURPRISE tee · App: com.surprisetee.app · <a href="mailto:support@surprisetee.com">support@surprisetee.com</a></footer>
+<script>
+(function(){
+  var SUPABASE_URL = "https://ysufoybtedggytbxpgav.supabase.co";
+  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzdWZveWJ0ZWRnZ3l0YnhwZ2F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTcxMTYsImV4cCI6MjExMTc3MzExNn0.xVd5Wjn4zZS7-wjDJb7HOLrRiL0-lIMtPVf9fckqt8c";
+  var form = document.getElementById('del'), btn = document.getElementById('go'),
+      out = document.getElementById('status'), email = document.getElementById('email');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = (email.value || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { out.textContent = 'Enter the email address on your account.'; email.focus(); return; }
+    btn.disabled = true; out.textContent = 'Sending…';
+    fetch(SUPABASE_URL + '/functions/v1/request-account-deletion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': 'Bearer ' + ANON },
+      body: JSON.stringify({ email: v })
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+    .then(function(x){
+      out.textContent = x.ok ? 'Request received. If an account uses this email, we will confirm by email and delete it within 30 days. Deleting in the app is immediate.' : (x.j.error || 'Could not send the request. Please email support@surprisetee.com.');
+    }).catch(function(){ out.textContent = 'Could not send the request. Please email support@surprisetee.com.'; })
+    .then(function(){ btn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

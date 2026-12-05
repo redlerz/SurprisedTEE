@@ -1,0 +1,32 @@
+@font-face{font-family:'Lilita One';src:url(/fonts/lilita-one.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/fonts/space-grotesk.woff2) format('woff2');font-weight:300 700;font-display:swap}
+:root{--sun:#FFD93B;--ink:#141414;--pink:#FF4F9A;--cobalt:#3B4BFF;--link:#2B39E0;--cream:#FFF7D6;--muted:#4A4433}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--sun);background-image:radial-gradient(rgba(20,20,20,.13) 1.5px,transparent 1.6px);background-size:16px 16px;color:var(--ink);font:500 17px/1.6 'Space Grotesk',system-ui,sans-serif}
+a{color:var(--link);font-weight:700}
+.top{max-width:760px;margin:0 auto;padding:20px 18px 0;display:flex;align-items:center;gap:12px}
+.top img{width:48px;height:48px;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);background:#fff}
+.top a.brand{font:400 26px 'Lilita One',sans-serif;color:var(--ink);text-decoration:none;letter-spacing:.5px}
+.top nav{margin-left:auto;display:flex;gap:14px;font-size:15px}
+main{max-width:760px;margin:18px auto 40px;padding:0 18px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:26px 24px;margin-bottom:22px}
+h1{font:400 40px/1.1 'Lilita One',sans-serif;margin:0 0 6px;letter-spacing:.3px}
+h2{font:400 25px/1.2 'Lilita One',sans-serif;margin:30px 0 8px;letter-spacing:.3px}
+h2:first-of-type{margin-top:22px}
+.meta{color:var(--muted);font-size:15px;margin:0 0 8px}
+.pill{display:inline-block;background:var(--pink);border:3px solid var(--ink);border-radius:999px;padding:1px 12px;font:400 15px 'Lilita One',sans-serif;box-shadow:2px 2px 0 var(--ink)}
+ul,ol{padding-left:22px}li{margin:5px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:16px}
+th,td{border:2px solid var(--ink);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--cream)}
+.note{background:var(--cream);border:3px solid var(--ink);border-radius:14px;padding:12px 16px;margin:14px 0}
+.placeholder{background:#FFE0EE;border:3px dashed var(--ink);border-radius:14px;padding:12px 16px;margin:14px 0}
+.btn{display:inline-block;background:var(--cobalt);color:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:10px 20px;font:400 20px 'Lilita One',sans-serif;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:wait}
+input[type=email]{width:100%;font:500 17px 'Space Grotesk',sans-serif;padding:12px;border:3px solid var(--ink);border-radius:12px;background:#fff;margin:6px 0 14px}
+label{font-weight:700}
+#status{margin-top:14px;font-weight:700}
+footer{max-width:760px;margin:0 auto;padding:0 18px 40px;font-size:15px;color:var(--ink)}
+footer a{margin-right:14px}
+@media (max-width:520px){h1{font-size:32px}.card{padding:20px 16px}.top nav{display:none}}

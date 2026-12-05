@@ -153,4 +153,23 @@ Point Play Console → App content → Data deletion at:
 
 `https://surprisetee.com/delete-account`
 
-The page in this repo is `website/src/app/delete-account/page.tsx`. It posts to `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/request-account-deletion` with the public anon key. Publish that page at `https://surprisetee.com/delete-account` (this `website/`, or the same page on the marketing site) before the Play form will show it. See MIGRATION.md.
+The page in this repo is `website/src/app/delete-account/page.tsx`. It posts to `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/request-account-deletion` with the public anon key. Publish that page at `https://surprisetee.com/delete-account` (this `website/`, or the same page on the marketing site) before the Play form will show it. See MIGRATION.md. Until surprisetee.com serves it, use the interim URL in section 9 (`legal-site/` replaces the old `website/` pages, which still describe the retired monthly club).
+
+## 9. Legal pages and account deletion
+
+Static pages for Play Console live in `legal-site/` (plain HTML and CSS, no build; `python3 legal-site/build.py` regenerates the pages). Self-hosted Lilita One and Space Grotesk, no cookies, no analytics.
+
+| Page | Path |
+|---|---|
+| Privacy policy | `/privacy` |
+| Terms of sale | `/terms` |
+| Delete account | `/delete-account` (Play "delete account URL") |
+
+Interim host: Vercel project `surprisetee-legal` (team `redlerz-2768's projects`, Vercel Authentication off), `https://surprisetee-legal.vercel.app`. `surprisetee.com` itself is still the old Lovable site (DNS at Netlify), which has no `/privacy` or `/delete-account` routes. To serve these pages on the domain, either add the three routes to that site, or deploy `legal-site/` to Netlify (`netlify.toml` is included) and point a hostname at it. The app links to `https://surprisetee.com/privacy` and `/delete-account` from Profile.
+
+Both `privacy` and `terms` carry one placeholder box for the legal entity name, registration number and postal address. Fill it in `legal-site/build.py` (`SELLER`) and rebuild before launch.
+
+Deletion requests:
+- In the app, Profile → Delete account (type DELETE) calls the `delete-account` Edge Function: removes artwork, redacts personal fields on the user's `tee_orders`, deletes the style profile and the auth user, and logs a `completed` row in `deletion_requests`.
+- On the web, the form on `/delete-account` calls the public `request-account-deletion` function, which inserts a `pending` row (max 3 per email per 24 h) and returns the same message whether or not the email has an account.
+- Someone must work the queue within 30 days: `select * from deletion_requests where status = 'pending'`. Email the address to confirm it is theirs, delete the user (Supabase dashboard, Authentication → Users, after redacting their `tee_orders` rows as the function does), then set `status = 'completed'`, `completed_at = now()`.
