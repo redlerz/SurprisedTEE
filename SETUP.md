@@ -153,7 +153,7 @@ Point Play Console → App content → Data deletion at:
 
 `https://surprisetee.com/delete-account`
 
-The page in this repo is `website/src/app/delete-account/page.tsx`. It posts to `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/request-account-deletion` with the public anon key. Publish that page at `https://surprisetee.com/delete-account` (this `website/`, or the same page on the marketing site) before the Play form will show it. See MIGRATION.md. Until surprisetee.com serves it, use the interim URL in section 9 (`legal-site/` replaces the old `website/` pages, which still describe the retired monthly club).
+The page in this repo is `website/src/app/delete-account/page.tsx`. It posts to `https://ysufoybtedggytbxpgav.supabase.co/functions/v1/request-account-deletion` with the public anon key. Publish that page at `https://surprisetee.com/delete-account` (this `website/`, or the same page on the marketing site) before the Play form will show it. See MIGRATION.md and section 9. `legal-site/` is the current public site (the old `website/` pages still describe the retired monthly club and should not be published).
 
 ## 9. Legal pages and account deletion
 
@@ -165,9 +165,9 @@ Static pages for Play Console live in `legal-site/` (plain HTML and CSS, no buil
 | Terms of sale | `/terms` |
 | Delete account | `/delete-account` (Play "delete account URL") |
 
-Interim host: Vercel project `surprisetee-legal` (team `redlerz-2768's projects`, Vercel Authentication off), `https://surprisetee-legal.vercel.app`. `surprisetee.com` itself is still the old Lovable site (DNS at Netlify), which has no `/privacy` or `/delete-account` routes. To serve these pages on the domain, either add the three routes to that site, or deploy `legal-site/` to Netlify (`netlify.toml` is included) and point a hostname at it. The app links to `https://surprisetee.com/privacy` and `/delete-account` from Profile.
+Host: Vercel project `surprisetee-legal` (team `redlerz-2768's projects`, Vercel Authentication off). Intended production URLs are `https://surprisetee.com`, `/privacy`, `/terms` and `/delete-account`, once the domain's A/CNAME records in Netlify DNS point at Vercel. Until then the same site is at `https://surprisetee-legal.vercel.app`. Do not change MX, SPF, or Outlook autodiscover records. The app already links to `https://surprisetee.com/privacy` and `/delete-account` from Profile.
 
-Both `privacy` and `terms` carry one placeholder box for the legal entity name, registration number and postal address. Fill it in `legal-site/build.py` (`SELLER`) and rebuild before launch.
+The seller / data controller on the legal pages is REDLER SHAHAR (entreprise individuelle), SIREN 942664657, 60 rue François Ier, 75008 Paris, France, contact support@surprisetee.com. Edit `SELLER` in `legal-site/build.py` if that changes, then rebuild.
 
 Deletion requests:
 - In the app, Profile → Delete account (type DELETE) calls the `delete-account` Edge Function: removes artwork, redacts personal fields on the user's `tee_orders`, deletes the style profile and the auth user, and logs a `completed` row in `deletion_requests`.

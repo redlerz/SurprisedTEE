@@ -11,7 +11,7 @@ def page(slug, title, desc, body, extra_head="", extra_tail=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} · SURPRISE tee</title>
+<title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="color-scheme" content="light">
 <link rel="icon" type="image/png" href="/icon.png">
@@ -35,8 +35,9 @@ SURPRISE tee · App: com.surprisetee.app · <a href="mailto:{EMAIL}">{EMAIL}</a>
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(html, encoding="utf-8")
 
-SELLER = f"""<div class="placeholder"><strong>Seller / data controller:</strong> SURPRISE tee.<br>
-<strong>[PLACEHOLDER: legal entity name, registration number and postal address to be added by SURPRISE tee before launch]</strong><br>
+SELLER = f"""<div class="seller"><strong>Seller / data controller:</strong> REDLER SHAHAR (entreprise individuelle)<br>
+SIREN 942664657<br>
+60 rue François Ier, 75008 Paris, France<br>
 Contact: <a href="mailto:{EMAIL}">{EMAIL}</a></div>"""
 
 # ---------------------------------------------------------------- privacy
@@ -104,7 +105,7 @@ privacy = f"""<h1>Privacy policy</h1>
 <h2>Contact</h2>
 <p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
 """
-page("privacy", "Privacy policy", "How SURPRISE tee uses, shares and deletes personal data.", privacy)
+page("privacy", "Privacy policy · SURPRISE tee", "How SURPRISE tee uses, shares and deletes personal data.", privacy)
 
 # ---------------------------------------------------------------- terms
 terms = f"""<h1>Terms of sale</h1>
@@ -159,7 +160,7 @@ terms = f"""<h1>Terms of sale</h1>
 <h2>11. Contact</h2>
 <p>Questions, cancellations and claims: <a href="mailto:{EMAIL}">{EMAIL}</a></p>
 """
-page("terms", "Terms of sale", "Terms of sale for SURPRISE tee: ordering, prices, delivery, returns and withdrawal.", terms)
+page("terms", "Terms of sale · SURPRISE tee", "Terms of sale for SURPRISE tee: ordering, prices, delivery, returns and withdrawal.", terms)
 
 # ---------------------------------------------------------------- delete account
 SUPABASE_URL = "https://ysufoybtedggytbxpgav.supabase.co"
@@ -231,17 +232,34 @@ script = f"""<script>
 }})();
 </script>
 """
-page("delete-account", "Delete your account", "How to delete your SURPRISE tee account and data, in the app or from the web, and what is kept.", delete, extra_tail=script)
+page("delete-account", "Delete your account · SURPRISE tee", "How to delete your SURPRISE tee account and data, in the app or from the web, and what is kept.", delete, extra_tail=script)
 
 # ---------------------------------------------------------------- index
-index = f"""<h1>SURPRISE tee</h1>
-<p class="meta">One-off printed tees. A surprise for you, or for someone else.</p>
-<p>This site holds the legal pages for the SURPRISE tee Android app.</p>
-<ul>
-<li><a href="/privacy">Privacy policy</a></li>
-<li><a href="/terms">Terms of sale</a></li>
-<li><a href="/delete-account">Delete your account</a></li>
+index = f"""<div class="hero">
+<img class="wordmark" src="/logo.svg" alt="SURPRISE tee">
+<h1>A tee they didn&rsquo;t see coming.</h1>
+<p class="meta">One-off printed T-shirts, made when you order. For you, or as a gift sent straight to someone else. Ships to the EU and the United States.</p>
+</div>
+
+<div class="modes">
+  <div class="mode">
+    <h2>Complete Surprise</h2>
+    <p>Answer a short style quiz. We pick a design that fits your answers and print it. You won&rsquo;t see the print until it arrives &mdash; that&rsquo;s the point.</p>
+  </div>
+  <div class="mode">
+    <h2>Custom</h2>
+    <p>Upload your own artwork, or write a line of text. We print what you send, on a tee for you or for someone else.</p>
+  </div>
+</div>
+
+<p>Gift orders leave the price out of the box and can include a message. Prices are in euros in the EU and dollars in the US:</p>
+<ul class="prices">
+  <li>Complete Surprise: €34 or $39, plus shipping</li>
+  <li>Custom: €39 or $44, plus shipping</li>
+  <li>Shipping: €6.90 or $7.90</li>
 </ul>
-<p>Questions: <a href="mailto:{EMAIL}">{EMAIL}</a></p>
+
+<p><a class="play" href="https://play.google.com/store/apps/details?id=com.surprisetee.app">Get it on Google Play</a></p>
+<p class="meta">Android app <code>com.surprisetee.app</code>.</p>
 """
-page("", "Legal", "Legal pages for the SURPRISE tee app.", index)
+page("", "SURPRISE tee", "One-off printed tees: a Complete Surprise from a style quiz, or a Custom print. For you or as a gift. Ships to the EU and the US.", index)
