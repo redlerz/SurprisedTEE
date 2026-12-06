@@ -57,7 +57,7 @@ async function createPlayStoreScreenshots() {
     <rect x="100" y="1120" width="880" height="140" rx="30" fill="#151515"/>
     <text x="280" y="1180" font-family="Arial Black, Arial" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle">1-3</text>
     <text x="280" y="1220" font-family="Arial" font-size="20" fill="#666" text-anchor="middle" letter-spacing="2">TEES/MO</text>
-    <text x="540" y="1180" font-family="Arial Black, Arial" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle">XS-3XL</text>
+    <text x="540" y="1180" font-family="Arial Black, Arial" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle">S-3XL</text>
     <text x="540" y="1220" font-family="Arial" font-size="20" fill="#666" text-anchor="middle" letter-spacing="2">SIZES</text>
     <text x="800" y="1180" font-family="Arial Black, Arial" font-size="48" font-weight="800" fill="#FFFFFF" text-anchor="middle">100%</text>
     <text x="800" y="1220" font-family="Arial" font-size="20" fill="#666" text-anchor="middle" letter-spacing="2">SURPRISE</text>

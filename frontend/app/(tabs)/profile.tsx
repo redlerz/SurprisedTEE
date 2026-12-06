@@ -62,6 +62,9 @@ export default function ProfileScreen() {
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/privacy')}>
           <Text style={styles.link}>Privacy</Text>
         </Pressable>
+        <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/terms')}>
+          <Text style={styles.link}>Terms</Text>
+        </Pressable>
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/delete-account')}>
           <Text style={styles.link}>Public account deletion page</Text>
         </Pressable>
