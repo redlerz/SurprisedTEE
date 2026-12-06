@@ -1,1 +1,13 @@
-{ "cleanUrls": true, "trailingSlash": false }
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/privacy-policy", "destination": "/privacy", "permanent": true },
+    { "source": "/privacy-policy/", "destination": "/privacy", "permanent": true },
+    { "source": "/terms-of-service", "destination": "/terms", "permanent": true },
+    { "source": "/terms-and-conditions", "destination": "/terms", "permanent": true },
+    { "source": "/tos", "destination": "/terms", "permanent": true },
+    { "source": "/delete-account/", "destination": "/delete-account", "permanent": true },
+    { "source": "/account-deletion", "destination": "/delete-account", "permanent": true }
+  ]
+}
