@@ -157,7 +157,7 @@ The page in this repo is `website/src/app/delete-account/page.tsx`. It posts to 
 
 ## 9. Legal pages and account deletion
 
-Static pages for Play Console live in `legal-site/` (plain HTML and CSS, no build; `python3 legal-site/build.py` regenerates the pages). Self-hosted Lilita One and Space Grotesk, no cookies, no analytics.
+Static pages for Play Console live in `legal-site/` (plain HTML and CSS, no build; `python3 legal-site/build.py` regenerates the pages). Self-hosted Lilita One and Space Grotesk, no cookies, anonymous PostHog page-view analytics that stores nothing on the device.
 
 | Page | Path |
 |---|---|
