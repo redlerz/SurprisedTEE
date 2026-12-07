@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://surprisetee.com/sitemap.xml
