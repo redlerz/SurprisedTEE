@@ -6,6 +6,22 @@ The legal text below (privacy, terms, delete-account bodies) is unchanged; only 
 import pathlib
 ROOT = pathlib.Path(__file__).parent
 UPDATED = "5 December 2026"
+PRIVACY_UPDATED = "7 December 2026"
+
+# PostHog (SURPRISE tee project, US cloud). Public project key. persistence=memory: no cookies, nothing stored on the device.
+POSTHOG = r'''<script>
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init('phc_khLYt65Tg9JWAewqZxRE6zjuvAXgHB8DqXzcauhof88F', {
+    api_host: 'https://us.i.posthog.com',
+    person_profiles: 'identified_only',
+    persistence: 'memory',
+    respect_dnt: true,
+    disable_session_recording: true,
+    capture_pageview: true,
+    capture_pageleave: true
+  });
+</script>'''
+
 EMAIL = "support@surprisetee.com"
 BASE = "https://surprisetee.com"
 PLAY = "https://play.google.com/store/apps/details?id=com.surprisetee.app"
@@ -65,7 +81,8 @@ def shell(path, title, desc, main, current="", extra_head="", extra_tail="", mai
 <link rel="preload" href="/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-{extra_head}</head>
+{extra_head}{POSTHOG}
+</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
@@ -82,7 +99,7 @@ def shell(path, title, desc, main, current="", extra_head="", extra_tail="", mai
 <a class="brand" href="/"><img src="/icon.png" alt="" width="48" height="48"><span>SURPRISE<b>tee</b></span></a>
 <nav aria-label="Footer"><a href="/gift">Gift card</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a><a href="mailto:{EMAIL}">{EMAIL}</a></nav>
 </div>
-<p class="fine">SURPRISE tee &middot; Android app <code>com.surprisetee.app</code>. This website uses no cookies and no analytics. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+<p class="fine">SURPRISE tee &middot; Android app <code>com.surprisetee.app</code>. This website uses no cookies. It uses PostHog for anonymous page-view analytics that does not store anything on your device. Google Play and the Google Play logo are trademarks of Google LLC.</p>
 </div></footer>
 {extra_tail}</body>
 </html>
@@ -103,7 +120,7 @@ Contact: <a href="mailto:{EMAIL}">{EMAIL}</a></div>"""
 
 # ---------------------------------------------------------------- privacy
 privacy = f"""<h1>Privacy policy</h1>
-<p class="meta">SURPRISE tee (Android app <code>com.surprisetee.app</code>) · Last updated {UPDATED}</p>
+<p class="meta">SURPRISE tee (Android app <code>com.surprisetee.app</code>) · Last updated {PRIVACY_UPDATED}</p>
 <p>SURPRISE tee prints one-off T-shirts, either a design we pick for you from a short style quiz (Complete Surprise) or one you upload or write yourself (Custom), for you or as a gift. This page explains what personal data we use to do that, who else sees it, how long we keep it and how to get it deleted.</p>
 {SELLER}
 
@@ -117,8 +134,9 @@ privacy = f"""<h1>Privacy policy</h1>
 <tr><td>Custom artwork (PNG, JPG or SVG files you upload) and custom text</td><td>When you order a Custom tee</td></tr>
 <tr><td>Tracking number and link, and the print and shipping status of your order</td><td>After your order goes to print</td></tr>
 <tr><td>Messages you send to {EMAIL}</td><td>When you contact us</td></tr>
+<tr><td>Usage analytics: screens viewed, taps on key steps (for example starting the quiz, choosing a mode, starting checkout, completing an order), order amount and currency, whether it is a gift, app version, device model, operating system version, language and approximate country from the IP address. If you are signed in, your account's random user ID, never your email or name. On this website: pages viewed, and the browser and approximate country.</td><td>When you use the app (it has a switch in Profile to turn this off) or this website</td></tr>
 </table>
-<p>We do not see or store your card number. You pay on Stripe's hosted checkout page. We do not collect your precise location, contacts, photos library (we only receive the file you pick) or advertising ID. The app contains no advertising and no third-party analytics or tracking SDKs. This website uses no cookies and no analytics.</p>
+<p>We do not see or store your card number. You pay on Stripe's hosted checkout page. We do not collect your precise location, contacts, photos library (we only receive the file you pick) or advertising ID. The app contains no advertising. It uses PostHog for anonymous usage analytics (see below). This website uses no cookies and stores nothing on your device.</p>
 <p>If you use the app without an account, your quiz answers stay on your phone.</p>
 
 <h2>Why we use it and on what legal basis</h2>
@@ -126,6 +144,7 @@ privacy = f"""<h1>Privacy policy</h1>
 <li><strong>To make and deliver your order</strong> (account, order, delivery, artwork, tracking, support about an order). Basis: performing the contract with you (GDPR Art. 6(1)(b)).</li>
 <li><strong>To suggest a surprise design</strong> from your quiz answers. Basis: contract. The suggestion is a simple match against our own catalogue, not profiling with legal effects.</li>
 <li><strong>To keep accounting and tax records</strong> for orders. Basis: legal obligation (Art. 6(1)(c)).</li>
+<li><strong>To understand how the app and website are used and to fix problems</strong> (usage analytics). Basis: our legitimate interests (Art. 6(1)(f)) in improving the service. You can turn it off any time in the app under Profile, and the website respects the browser's Do Not Track setting.</li>
 <li><strong>To keep the service secure, prevent abuse and handle disputes or defects.</strong> Basis: our legitimate interests (Art. 6(1)(f)).</li>
 </ul>
 <p>We do not sell personal data and we do not use it for advertising.</p>
@@ -135,6 +154,7 @@ privacy = f"""<h1>Privacy policy</h1>
 <li><strong>Supabase</strong> hosts our database, sign-in and private file storage. Our project is in the EU (Paris, France).</li>
 <li><strong>Stripe</strong> processes the payment on its hosted checkout page. Stripe collects your card and billing details and your email under its own privacy policy and shares the result of the payment with us.</li>
 <li><strong>Gelato</strong> prints and ships your tee. We send it the recipient's name, delivery address, optional email, size, the print file and, for a Custom tee, your artwork. Gelato's production partners and the delivery carriers see what they need to print and deliver the parcel. Gift orders carry no price in the box.</li>
+<li><strong>PostHog</strong> provides our usage analytics. Our project is hosted in the United States (PostHog US cloud). It receives the usage events described above, not your email, name, address, gift message or artwork.</li>
 <li><strong>Google</strong> if you choose "Sign in with Google". Google tells us your name and email address.</li>
 <li><strong>Authorities or advisers</strong> where the law requires it, for example tax authorities.</li>
 </ul>
@@ -146,6 +166,7 @@ privacy = f"""<h1>Privacy policy</h1>
 <tr><td>Account (email, Google sign-in), style profile, uploaded artwork</td><td>Until you delete your account (see <a href="/delete-account">delete your account</a>)</td></tr>
 <tr><td>Name, address, email, gift message, custom text and quiz answers on orders</td><td>Until you delete your account. They are then erased from the order record.</td></tr>
 <tr><td>Order record without personal details (price, currency, country, size, status, dates, tracking number, payment and print reference IDs)</td><td>As long as tax and accounting law requires, which can be up to 10 years depending on the country</td></tr>
+<tr><td>Usage analytics events</td><td>Up to 12 months in PostHog, or until you ask us to delete them (email {EMAIL} with your account's email and we will find your user ID)</td></tr>
 <tr><td>Support emails</td><td>As long as needed to answer you and handle any claim or dispute</td></tr>
 <tr><td>Records held by Stripe and Gelato</td><td>Under their own retention rules and legal duties</td></tr>
 </table>
