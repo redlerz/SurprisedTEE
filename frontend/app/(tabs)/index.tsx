@@ -6,6 +6,7 @@ import { getLocales } from 'expo-localization';
 import { formatMoney, teePrice } from '../../../supabase/functions/_shared/pricing.ts';
 import { currencyForRegion, shopForCountry } from '../../../supabase/functions/_shared/regions.ts';
 import { useAuth } from '../../src/lib/auth';
+import { track } from '../../src/lib/analytics';
 import { useStore } from '../../src/store/useStore';
 import { Screen } from '../../src/components/Screen';
 import { TeeArt } from '../../src/components/TeeArt';
@@ -56,7 +57,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.card, { backgroundColor: palette.mint }, pressed && styles.pressed]}
-          onPress={() => router.push(profile ? '/surprise' : '/quiz')}
+          onPress={() => { track('mode_selected', { mode: 'surprise' }); router.push(profile ? '/surprise' : '/quiz'); }}
         >
           <View style={styles.cardText}>
             <Text style={styles.kicker}>Complete surprise</Text>
@@ -76,7 +77,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.card, { backgroundColor: palette.lilac }, pressed && styles.pressed]}
-          onPress={() => router.push('/custom')}
+          onPress={() => { track('mode_selected', { mode: 'custom' }); router.push('/custom'); }}
         >
           <View style={styles.cardText}>
             <Text style={styles.kicker}>Custom</Text>

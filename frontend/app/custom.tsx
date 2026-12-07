@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,6 +16,7 @@ import { useAuth } from '../src/lib/auth';
 import { isSupabaseConfigured, requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
+import { track } from '../src/lib/analytics';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type, GARMENT_HEX, inkFor } from '../src/theme';
 
@@ -55,6 +56,14 @@ export default function CustomScreen() {
   const shop = shopForCountry(draft.country);
   const currency = shop?.currency ?? 'usd';
   const total = teePrice('custom', currency) + FLAT_SHIPPING[currency];
+
+  const startedTracked = useRef(false);
+  useEffect(() => {
+    if (step === 'edit' && !startedTracked.current) {
+      startedTracked.current = true;
+      track('custom_design_started', { source: kind });
+    }
+  }, [step, kind]);
 
   const pickImage = async () => {
     setError(null);
@@ -135,6 +144,7 @@ export default function CustomScreen() {
     try {
       const path = artworkPath ?? (await prepareFile());
       setArtworkPath(path);
+      track('checkout_started', { amount: total / 100, currency, mode: 'custom', is_gift: draft.forWhom === 'gift' });
       const order = await payFor({
         mode: 'custom',
         clientRequestId,
@@ -145,6 +155,9 @@ export default function CustomScreen() {
         recipient: { ...draft, needBy: draft.needBy.trim() || null },
       });
       draftMemory.clear();
+      if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
+        track('order_completed', { amount: total / 100, currency, mode: 'custom', is_gift: draft.forWhom === 'gift' });
+      }
       router.replace(`/order/${order.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not place the order.');

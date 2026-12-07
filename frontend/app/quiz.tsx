@@ -12,6 +12,7 @@ import {
   VIBE_OPTIONS,
 } from '../../supabase/functions/_shared/quiz.ts';
 import { Chip, PrimaryButton, Subtitle, Title } from '../src/components/ui';
+import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { TeeArt } from '../src/components/TeeArt';
@@ -74,7 +75,10 @@ export default function QuizScreen() {
       return;
     }
     const profile = finishQuiz();
-    if (profile) router.replace('/reveal');
+    if (profile) {
+      track('quiz_completed');
+      router.replace('/reveal');
+    }
   };
 
   const choose = (patch: Parameters<typeof setAnswers>[0]) => {
@@ -85,7 +89,10 @@ export default function QuizScreen() {
         if (step < STEPS.length - 1) setStep((current) => current + 1);
         else {
           const profile = finishQuiz();
-          if (profile) router.replace('/reveal');
+          if (profile) {
+            track('quiz_completed');
+            router.replace('/reveal');
+          }
         }
       }, 160);
     }

@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useRouter } from 'expo-router';
 import { ErrorText, Field, PrimaryButton, Subtitle, Title } from '../../src/components/ui';
 import { useAuth } from '../../src/lib/auth';
+import { analyticsAvailable, analyticsOptedOut, setAnalyticsOptOut } from '../../src/lib/analytics';
 import { useStore } from '../../src/store/useStore';
 import { Screen } from '../../src/components/Screen';
 import { colors, fonts, palette, sticker, type } from '../../src/theme';
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
   const [phrase, setPhrase] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [shareUsage, setShareUsage] = useState(!analyticsOptedOut());
 
   const remove = async () => {
     if (phrase.trim().toUpperCase() !== 'DELETE') {
@@ -59,6 +61,19 @@ export default function ProfileScreen() {
         ) : (
           <PrimaryButton label="Sign in" onPress={() => router.push('/auth')} />
         )}
+        {analyticsAvailable() ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: shareUsage }}
+            onPress={() => {
+              const next = !shareUsage;
+              setShareUsage(next);
+              void setAnalyticsOptOut(!next);
+            }}
+          >
+            <Text style={styles.link}>{shareUsage ? 'Anonymous usage analytics: on (tap to turn off)' : 'Anonymous usage analytics: off (tap to turn on)'}</Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/privacy')}>
           <Text style={styles.link}>Privacy</Text>
         </Pressable>

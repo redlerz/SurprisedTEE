@@ -12,6 +12,7 @@ import { useAuth } from '../src/lib/auth';
 import { requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
+import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker } from '../src/theme';
@@ -55,6 +56,7 @@ export default function SurpriseScreen() {
     setLoading(true);
     setError(null);
     try {
+      track('checkout_started', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
       const order = await payFor({
         mode: 'surprise',
         clientRequestId,
@@ -65,6 +67,9 @@ export default function SurpriseScreen() {
         },
       });
       draftMemory.clear();
+      if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
+        track('order_completed', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
+      }
       router.replace(`/order/${order.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not place the order.');

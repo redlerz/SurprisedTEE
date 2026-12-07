@@ -5,6 +5,7 @@ import { googleWebClientId, isSupabaseConfigured } from './config';
 import { demoSignOut, demoSignUp, demoUser, type DemoUser } from './demo';
 import { deleteAccount as deleteAccountApi } from './api';
 import { supabase } from './supabase';
+import { identifyUser, track } from './analytics';
 
 type AuthUser = { id: string; email: string | null; name: string | null };
 
@@ -65,6 +66,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Supabase user id only. Never email or name. Demo users are local, so skip them.
+  useEffect(() => {
+    if (!ready || !supabase) return;
+    identifyUser(user?.id ?? null);
+  }, [ready, user?.id]);
+
   const value = useMemo<AuthContextValue>(() => ({
     ready,
     configured: isSupabaseConfigured,
@@ -77,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw new Error(error.message);
+      track('sign_in', { method: 'email' });
     },
     signUp: async (email, password, name) => {
       if (password.length < 8) throw new Error('Use at least 8 characters.');
@@ -91,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         options: { data: { name } },
       });
       if (error) throw new Error(error.message);
+      if (data.session) track('sign_in', { method: 'email_signup' });
       return data.session ? 'session' : 'confirm';
     },
     signInWithGoogle: async () => {
@@ -115,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!idToken) throw new Error('Google did not return an ID token. Check the web client ID and both SHA-1 fingerprints.');
       const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
       if (error) throw new Error(error.message);
+      track('sign_in', { method: 'google' });
     },
     signOut: async () => {
       if (!supabase) {
