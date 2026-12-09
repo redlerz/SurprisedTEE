@@ -8,10 +8,16 @@ import { templateSvg, validateArtwork, type TemplateId } from '../../supabase/fu
 import { FLAT_SHIPPING, formatMoney, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
-import { emptyRecipient, RecipientForm, type RecipientDraft } from '../src/components/RecipientForm';
+import {
+  emptyRecipient,
+  RecipientForm,
+  recipientPayload,
+  validateRecipient,
+  type RecipientDraft,
+} from '../src/components/RecipientForm';
 import { TeeMockup } from '../src/components/TeeMockup';
 import { Chip, ErrorText, Field, PrimaryButton, Subtitle, Title } from '../src/components/ui';
-import { uploadArtwork } from '../src/lib/api';
+import { failureReason, uploadArtwork } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { isSupabaseConfigured, requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
@@ -47,6 +53,9 @@ export default function CustomScreen() {
   const [draft, setDraft] = useState<RecipientDraft>(() => remembered?.draft ?? emptyRecipient(initialCountry));
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const validation = validateRecipient(draft);
+  const fieldErrors = showErrors ? validation.errors : {};
   const [loading, setLoading] = useState(false);
   const clientRequestId = useMemo(() => requestId(), []);
   useEffect(() => {
@@ -134,17 +143,33 @@ export default function CustomScreen() {
     return uploadArtwork(bytes, contentType, extension);
   };
 
+  const review = () => {
+    if (validation.first) {
+      setShowErrors(true);
+      return;
+    }
+    setError(null);
+    setStep('review');
+  };
+
   const pay = async () => {
+    if (validation.first) {
+      setShowErrors(true);
+      setStep('ship');
+      return;
+    }
     if (!auth.user) {
       router.push({ pathname: '/auth', params: { next: '/custom' } });
       return;
     }
     setLoading(true);
     setError(null);
+    let started = false;
     try {
       const path = artworkPath ?? (await prepareFile());
       setArtworkPath(path);
       track('checkout_started', { amount: total / 100, currency, mode: 'custom', is_gift: draft.forWhom === 'gift' });
+      started = true;
       const order = await payFor({
         mode: 'custom',
         clientRequestId,
@@ -152,7 +177,7 @@ export default function CustomScreen() {
         artworkPath: path,
         customText: text,
         templateId: kind === 'template' ? template : null,
-        recipient: { ...draft, needBy: draft.needBy.trim() || null },
+        recipient: recipientPayload(draft),
       });
       draftMemory.clear();
       if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
@@ -160,7 +185,11 @@ export default function CustomScreen() {
       }
       router.replace(`/order/${order.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not place the order.');
+      if (started) {
+        const failure = failureReason(err);
+        track('checkout_failed', { ...failure, mode: 'custom', is_gift: draft.forWhom === 'gift' });
+      }
+      setError(err instanceof Error && err.message ? err.message : 'Could not place the order. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -225,8 +254,9 @@ export default function CustomScreen() {
         {step === 'ship' ? (
           <>
             <Title>Where should it go?</Title>
-            <RecipientForm value={draft} onChange={setDraft} />
-            <PrimaryButton label="Review" onPress={() => setStep('review')} />
+            <RecipientForm value={draft} onChange={setDraft} errors={fieldErrors} />
+            <ErrorText>{showErrors && validation.first ? `Check the highlighted fields. ${validation.first.error}` : null}</ErrorText>
+            <PrimaryButton label="Review" onPress={review} />
           </>
         ) : null}
         {step === 'review' ? (

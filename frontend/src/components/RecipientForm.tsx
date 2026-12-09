@@ -5,8 +5,14 @@ import { cmFromFeet, kgFromPounds, recommendSize } from '../../../supabase/funct
 import type { Fit, Occasion, Size } from '../../../supabase/functions/_shared/types.ts';
 import { FITS, OCCASIONS, SIZES } from '../../../supabase/functions/_shared/types.ts';
 import { OCCASION_OPTIONS } from '../../../supabase/functions/_shared/quiz.ts';
+import {
+  GIFT_MESSAGE_MAX,
+  recipientIssues,
+  type RecipientField,
+  type RecipientIssue,
+} from '../../../supabase/functions/_shared/orderModel.ts';
 import { colors, fonts, palette, sticker } from '../theme';
-import { Chip, Field } from './ui';
+import { Chip, Field, FieldError } from './ui';
 
 export type RecipientDraft = {
   forWhom: 'self' | 'gift';
@@ -42,12 +48,34 @@ export function emptyRecipient(country: string): RecipientDraft {
   };
 }
 
+export type RecipientErrors = Partial<Record<RecipientField, string>>;
+
+/** The recipient object both screens send to create-tee-order. */
+export function recipientPayload(draft: RecipientDraft) {
+  return { ...draft, needBy: draft.needBy.trim() || null };
+}
+
+/**
+ * Runs the exact checks create-tee-order runs (shared from orderModel.ts),
+ * so Pay is only offered when the server will accept the address.
+ */
+export function validateRecipient(draft: RecipientDraft): { errors: RecipientErrors; first: RecipientIssue | null } {
+  const issues = recipientIssues(recipientPayload(draft));
+  const errors: RecipientErrors = {};
+  for (const issue of issues) {
+    if (!errors[issue.field]) errors[issue.field] = issue.error;
+  }
+  return { errors, first: issues[0] ?? null };
+}
+
 export function RecipientForm({
   value,
   onChange,
+  errors = {},
 }: {
   value: RecipientDraft;
   onChange: (next: RecipientDraft) => void;
+  errors?: RecipientErrors;
 }) {
   const [countriesOpen, setCountriesOpen] = useState(false);
   const [help, setHelp] = useState(false);
@@ -80,21 +108,44 @@ export function RecipientForm({
         <Chip label="For me" selected={value.forWhom === 'self'} onPress={() => patch({ forWhom: 'self', giftMessage: '' })} />
         <Chip label="A gift" selected={value.forWhom === 'gift'} onPress={() => patch({ forWhom: 'gift' })} />
       </View>
-      <Field label={value.forWhom === 'gift' ? 'Recipient name' : 'Your name'} value={value.name} onChangeText={(name) => patch({ name })} autoCapitalize="words" />
-      <Field label="Street" value={value.line1} onChangeText={(line1) => patch({ line1 })} />
+      <Text style={styles.legend}>
+        <Text style={styles.required}>*</Text> Required
+      </Text>
+      <Field
+        label={value.forWhom === 'gift' ? 'Recipient name' : 'Your name'}
+        required
+        error={errors.name}
+        value={value.name}
+        onChangeText={(name) => patch({ name })}
+        autoCapitalize="words"
+        autoComplete="name"
+      />
+      <Field label="Street" required error={errors.line1} value={value.line1} onChangeText={(line1) => patch({ line1 })} autoComplete="street-address" />
       <Field label="Apartment, optional" value={value.line2} onChangeText={(line2) => patch({ line2 })} />
-      <Field label="City" value={value.city} onChangeText={(city) => patch({ city })} />
+      <Field label="City" required error={errors.city} value={value.city} onChangeText={(city) => patch({ city })} />
       <Field
         label={value.country === 'US' ? 'State' : 'Region, optional'}
+        required={value.country === 'US'}
+        error={errors.regionCode}
         value={value.regionCode}
         onChangeText={(regionCode) => patch({ regionCode })}
         autoCapitalize="characters"
+        placeholder={value.country === 'US' ? 'NY' : undefined}
       />
-      <Field label="Postal code" value={value.postalCode} onChangeText={(postalCode) => patch({ postalCode })} />
+      <Field
+        label="Postal code"
+        required
+        error={errors.postalCode}
+        value={value.postalCode}
+        onChangeText={(postalCode) => patch({ postalCode })}
+        autoComplete="postal-code"
+      />
       <Pressable onPress={() => setCountriesOpen((open) => !open)} style={styles.country}>
-        <Text style={styles.countryLabel}>Ship to</Text>
+        <Text style={styles.countryLabel}>Ship to <Text style={styles.required}>*</Text></Text>
         <Text style={styles.countryValue}>{countryName(value.country) ?? value.country}</Text>
+        <Text style={styles.countryHint}>We ship to the EU and the United States. Tap to change.</Text>
       </Pressable>
+      <FieldError>{errors.country}</FieldError>
       {countriesOpen ? (
         <View style={styles.row}>
           {countries.map(([code, name]) => (
@@ -102,12 +153,13 @@ export function RecipientForm({
           ))}
         </View>
       ) : null}
-      <Text style={styles.label}>Size</Text>
+      <Text style={styles.label}>Size <Text style={styles.required}>*</Text></Text>
       <View style={styles.row}>
         {SIZES.map((size) => (
           <Chip key={size} label={size} selected={value.size === size} onPress={() => patch({ size })} />
         ))}
       </View>
+      <FieldError>{errors.size}</FieldError>
       <Pressable onPress={() => setHelp((open) => !open)}>
         <Text style={styles.link}>{help ? 'Hide size help' : 'Help me pick a size'}</Text>
       </Pressable>
@@ -143,14 +195,17 @@ export function RecipientForm({
           />
         ))}
       </View>
-      <Field label="Need it by (YYYY-MM-DD), optional" value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
+      <Field label="Need it by (YYYY-MM-DD), optional" error={errors.needBy} value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
       {value.forWhom === 'gift' ? (
         <Field
           label="Gift message (in the box, no price)"
+          required
+          error={errors.giftMessage}
           value={value.giftMessage}
           onChangeText={(giftMessage) => patch({ giftMessage })}
           multiline
-          maxLength={180}
+          maxLength={GIFT_MESSAGE_MAX}
+          placeholder="Happy birthday! Thought of you."
         />
       ) : null}
       <Field label="Email for shipping updates, optional" value={value.email} onChangeText={(email) => patch({ email })} keyboardType="email-address" autoCapitalize="none" />
@@ -165,6 +220,9 @@ const styles = StyleSheet.create({
   country: { ...sticker(palette.white, 3, 3), borderRadius: 18, padding: 14, marginRight: 3 },
   countryLabel: { color: colors.muted, fontSize: 13, fontFamily: fonts.bodySemi },
   countryValue: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 4 },
+  countryHint: { color: colors.muted, fontSize: 12, fontFamily: fonts.body, marginTop: 4 },
+  legend: { color: colors.muted, fontSize: 12, fontFamily: fonts.bodySemi },
+  required: { color: colors.danger, fontFamily: fonts.bodyBold },
   link: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
   help: { ...sticker(palette.cream, 3, 3), gap: 10, padding: 12, borderRadius: 18 },
   apply: { alignSelf: 'flex-start' },

@@ -6,12 +6,19 @@ import { formatMoney } from '../../supabase/functions/_shared/pricing.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { SealedTee } from '../src/components/TeeMockup';
-import { emptyRecipient, RecipientForm, type RecipientDraft } from '../src/components/RecipientForm';
+import {
+  emptyRecipient,
+  RecipientForm,
+  recipientPayload,
+  validateRecipient,
+  type RecipientDraft,
+} from '../src/components/RecipientForm';
 import { ErrorText, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { useAuth } from '../src/lib/auth';
 import { requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
+import { failureReason } from '../src/lib/api';
 import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
@@ -30,7 +37,10 @@ export default function SurpriseScreen() {
     setDraft(next);
   };
   const [error, setError] = useState<string | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
   const [loading, setLoading] = useState(false);
+  const validation = validateRecipient(draft);
+  const fieldErrors = showErrors ? validation.errors : {};
   const clientRequestId = useMemo(() => requestId(), []);
   const shop = shopForCountry(draft.country);
   const currency = shop?.currency ?? 'usd';
@@ -48,23 +58,38 @@ export default function SurpriseScreen() {
     );
   }
 
+  const review = () => {
+    if (validation.first) {
+      setShowErrors(true);
+      setError(`Check the highlighted fields. ${validation.first.error}`);
+      return;
+    }
+    setError(null);
+    setStep('review');
+  };
+
   const pay = async () => {
+    if (validation.first) {
+      setShowErrors(true);
+      setError(`Check the highlighted fields. ${validation.first.error}`);
+      setStep('ship');
+      return;
+    }
     if (!auth.user) {
       router.push({ pathname: '/auth', params: { next: '/surprise' } });
       return;
     }
     setLoading(true);
     setError(null);
+    let started = false;
     try {
       track('checkout_started', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
+      started = true;
       const order = await payFor({
         mode: 'surprise',
         clientRequestId,
         quiz: profile,
-        recipient: {
-          ...draft,
-          needBy: draft.needBy.trim() || null,
-        },
+        recipient: recipientPayload(draft),
       });
       draftMemory.clear();
       if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
@@ -72,7 +97,11 @@ export default function SurpriseScreen() {
       }
       router.replace(`/order/${order.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not place the order.');
+      if (started) {
+        const failure = failureReason(err);
+        track('checkout_failed', { ...failure, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
+      }
+      setError(err instanceof Error && err.message ? err.message : 'Could not place the order. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -86,8 +115,9 @@ export default function SurpriseScreen() {
           <>
             <Title>Where should it go?</Title>
             <Subtitle>{`${profile.title}. ${profile.summary}`}</Subtitle>
-            <RecipientForm value={draft} onChange={updateDraft} />
-            <PrimaryButton label="Review the sealed order" onPress={() => setStep('review')} />
+            <RecipientForm value={draft} onChange={updateDraft} errors={fieldErrors} />
+            <ErrorText>{showErrors && validation.first ? `Check the highlighted fields. ${validation.first.error}` : null}</ErrorText>
+            <PrimaryButton label="Review the sealed order" onPress={review} />
           </>
         ) : (
           <>

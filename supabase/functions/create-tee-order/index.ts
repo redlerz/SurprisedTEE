@@ -9,10 +9,20 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only.' }, 405);
   try {
     const user = await requireUser(req);
-    if (!user) return json({ error: 'Sign in to place an order.' }, 401);
-    const body = await req.json();
+    if (!user) return json({ error: 'Sign in to place an order.', code: 'not_signed_in', field: null }, 401);
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      console.log('create-tee-order 400: invalid_json (field: body)');
+      return json({ error: 'The order could not be read. Please try again.', code: 'invalid_json', field: null }, 400);
+    }
     const parsed = parseCreateOrder(body, user.id);
-    if (!parsed.ok) return json({ error: parsed.error }, 400);
+    if (!parsed.ok) {
+      // Field names and codes only: never log the address, name or gift message.
+      console.log(`create-tee-order 400: ${parsed.code} (field: ${parsed.field ?? '-'})`);
+      return json({ error: parsed.error, code: parsed.code, field: parsed.field }, 400);
+    }
     const order = parsed.value;
     const admin = adminClient();
 
@@ -69,9 +79,13 @@ Deno.serve(async (req) => {
       })
       .select('*')
       .single();
-    if (error) return json({ error: error.message }, 400);
+    if (error) {
+      console.log(`create-tee-order 400: insert_failed (db code: ${error.code ?? '-'})`);
+      return json({ error: 'Could not save the order. Please try again.', code: 'insert_failed', field: null }, 400);
+    }
     return json({ order: toPublicOrder(data) });
   } catch (err) {
+    console.error('create-tee-order 500:', err instanceof Error ? err.name : 'unknown');
     return json({ error: err instanceof Error ? err.message : 'Could not create the order.' }, 500);
   }
 });

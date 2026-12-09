@@ -78,17 +78,32 @@ export function Chip({
   );
 }
 
-export function Field({ label, ...props }: { label: string } & TextInputProps) {
+export function Field({
+  label,
+  required,
+  error,
+  ...props
+}: { label: string; required?: boolean; error?: string | null } & TextInputProps) {
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.fieldLabel}>
+        {label}
+        {required ? <Text style={styles.required}> *</Text> : null}
+      </Text>
       <TextInput
         placeholderTextColor="#8A8475"
+        accessibilityLabel={required ? `${label}, required` : label}
         {...props}
-        style={[styles.input, props.multiline && styles.inputMulti, props.style]}
+        style={[styles.input, props.multiline && styles.inputMulti, error ? styles.inputError : null, props.style]}
       />
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   );
+}
+
+export function FieldError({ children }: { children: string | null | undefined }) {
+  if (!children) return null;
+  return <Text style={styles.fieldError}>{children}</Text>;
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
@@ -151,6 +166,9 @@ const styles = StyleSheet.create({
     ...hardShadow(3),
   },
   inputMulti: { minHeight: 90, textAlignVertical: 'top' },
+  inputError: { borderColor: colors.danger, backgroundColor: '#FFF1EE' },
+  required: { color: colors.danger, fontFamily: fonts.bodyBold },
+  fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18, fontFamily: fonts.bodyBold },
   card: {
     ...sticker(palette.white, 5, 3),
     padding: 16,

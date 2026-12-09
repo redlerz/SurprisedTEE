@@ -12,24 +12,81 @@ import { supabase } from './supabase';
 import { PUBLIC_ORDER_COLUMNS, toPublicOrder, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import type { StyleProfile } from '../../../supabase/functions/_shared/types.ts';
 
+/** An error from one of our edge functions, with the server's own message and code. */
+export class ApiError extends Error {
+  status: number | null;
+  code: string | null;
+  field: string | null;
+  fn: string;
+  constructor(message: string, opts: { status?: number | null; code?: string | null; field?: string | null; fn: string }) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = opts.status ?? null;
+    this.code = opts.code ?? null;
+    this.field = opts.field ?? null;
+    this.fn = opts.fn;
+  }
+}
+
+type ErrorPayload = { error?: unknown; code?: unknown; field?: unknown };
+type ResponseLike = { status?: number; clone?: () => ResponseLike; json?: () => Promise<unknown>; text?: () => Promise<string> };
+
+async function readErrorBody(context: ResponseLike | undefined): Promise<ErrorPayload | null> {
+  if (!context) return null;
+  let text: string | null = null;
+  try {
+    const source = typeof context.clone === 'function' ? context.clone() : context;
+    if (typeof source.text === 'function') text = await source.text();
+    else if (typeof source.json === 'function') return (await source.json()) as ErrorPayload;
+  } catch {
+    return null;
+  }
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as ErrorPayload;
+  } catch {
+    return { error: text.slice(0, 200) };
+  }
+}
+
 async function invoke<T>(name: string, body: unknown): Promise<T> {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.functions.invoke(name, { body: body as Record<string, unknown> });
   if (error) {
-    const context = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
-    let message = error.message;
-    try {
-      const payload = await context?.json?.();
-      if (payload?.error) message = payload.error;
-    } catch {
-      // The function returned a non-JSON error body.
-    }
-    throw new Error(message);
+    const context = (error as { context?: ResponseLike }).context;
+    const status = typeof context?.status === 'number' ? context.status : null;
+    const payload = await readErrorBody(context);
+    const message =
+      typeof payload?.error === 'string' && payload.error
+        ? payload.error
+        : status
+          ? `The server could not take the order (error ${status}). Please try again.`
+          : 'Could not reach the server. Check your connection and try again.';
+    throw new ApiError(message, {
+      fn: name,
+      status,
+      code: typeof payload?.code === 'string' ? payload.code : status ? null : 'network_error',
+      field: typeof payload?.field === 'string' ? payload.field : null,
+    });
   }
   if (data && typeof data === 'object' && 'error' in data && data.error) {
-    throw new Error(String(data.error));
+    const payload = data as ErrorPayload;
+    throw new ApiError(String(payload.error), {
+      fn: name,
+      status: 200,
+      code: typeof payload.code === 'string' ? payload.code : null,
+      field: typeof payload.field === 'string' ? payload.field : null,
+    });
   }
   return data as T;
+}
+
+/** A short, non-personal reason for analytics. Server codes are static strings. */
+export function failureReason(err: unknown): { status: number | null; reason: string; step: string } {
+  if (err instanceof ApiError) {
+    return { status: err.status, reason: err.code ?? `${err.fn}_error`, step: err.fn };
+  }
+  return { status: null, reason: 'client_error', step: 'app' };
 }
 
 export async function saveProfile(profile: StyleProfile): Promise<void> {

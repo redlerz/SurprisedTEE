@@ -51,16 +51,118 @@ export type NormalizedOrder = {
 
 const TEMPLATES = new Set(['big-word', 'two-line', 'chest']);
 
-export function parseCreateOrder(body: unknown, userId: string): { ok: true; value: NormalizedOrder } | { ok: false; error: string } {
-  if (!body || typeof body !== 'object') return { ok: false, error: 'Missing order.' };
+/** Machine-readable reasons create-tee-order refuses an order. No personal data. */
+export type OrderErrorCode =
+  | 'missing_order'
+  | 'invalid_mode'
+  | 'missing_recipient'
+  | 'invalid_for_whom'
+  | 'name_required'
+  | 'line1_required'
+  | 'city_required'
+  | 'postal_code_required'
+  | 'size_required'
+  | 'us_state_required'
+  | 'gift_message_too_long'
+  | 'gift_message_required'
+  | 'need_by_format'
+  | 'need_by_past'
+  | 'need_by_too_far'
+  | 'unsupported_country'
+  | 'quiz_required'
+  | 'garment_color_required'
+  | 'artwork_required';
+
+export type RecipientField =
+  | 'recipient'
+  | 'forWhom'
+  | 'name'
+  | 'line1'
+  | 'city'
+  | 'postalCode'
+  | 'size'
+  | 'regionCode'
+  | 'country'
+  | 'giftMessage'
+  | 'needBy';
+
+export type OrderIssue = { code: OrderErrorCode; field: RecipientField | 'mode' | 'quiz' | 'garmentColor' | 'artworkPath' | null; error: string };
+export type RecipientIssue = OrderIssue & { field: RecipientField };
+
+export type ParseFailure = { ok: false } & OrderIssue;
+
+export const GIFT_MESSAGE_MAX = 180;
+export const MIN_LENGTH = { name: 2, line1: 3, city: 2, postalCode: 3 } as const;
+
+/**
+ * Every shipping problem with a recipient, in the order the server checks them.
+ * The app runs this same function before Pay, so the device and create-tee-order
+ * always agree on what is required.
+ */
+export function recipientIssues(value: unknown, now: Date = new Date()): RecipientIssue[] {
+  if (!value || typeof value !== 'object') {
+    return [{ code: 'missing_recipient', field: 'recipient', error: 'Add a shipping address.' }];
+  }
+  const raw = value as Partial<RecipientInput>;
+  const issues: RecipientIssue[] = [];
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  if (raw.forWhom !== 'self' && raw.forWhom !== 'gift') {
+    issues.push({ code: 'invalid_for_whom', field: 'forWhom', error: 'Say who the tee is for.' });
+  }
+  if (text(raw.name).length < MIN_LENGTH.name) {
+    issues.push({ code: 'name_required', field: 'name', error: raw.forWhom === 'gift' ? 'Add the recipient name.' : 'Add your name.' });
+  }
+  if (text(raw.line1).length < MIN_LENGTH.line1) issues.push({ code: 'line1_required', field: 'line1', error: 'Add a street address.' });
+  if (text(raw.city).length < MIN_LENGTH.city) issues.push({ code: 'city_required', field: 'city', error: 'Add a city.' });
+  if (text(raw.postalCode).length < MIN_LENGTH.postalCode) {
+    issues.push({ code: 'postal_code_required', field: 'postalCode', error: 'Add a postal code (at least 3 characters).' });
+  }
+  if (!(SIZES as readonly string[]).includes(raw.size as string)) issues.push({ code: 'size_required', field: 'size', error: 'Pick a size.' });
+  const country = text(raw.country).toUpperCase();
+  if (country === 'US' && !text(raw.regionCode)) issues.push({ code: 'us_state_required', field: 'regionCode', error: 'Add a US state, like NY or CA.' });
+  const giftMessage = text(raw.giftMessage);
+  if (giftMessage.length > GIFT_MESSAGE_MAX) {
+    issues.push({ code: 'gift_message_too_long', field: 'giftMessage', error: `Keep the gift message under ${GIFT_MESSAGE_MAX} characters.` });
+  }
+  if (raw.forWhom === 'gift' && giftMessage.length === 0) {
+    issues.push({ code: 'gift_message_required', field: 'giftMessage', error: 'Add a gift message. It goes in the box, the price does not.' });
+  }
+  if (raw.needBy) {
+    const needBy = String(raw.needBy);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(needBy)) {
+      issues.push({ code: 'need_by_format', field: 'needBy', error: 'Use a need-by date like 2026-12-20.' });
+    } else {
+      const day = new Date(`${needBy}T00:00:00Z`);
+      const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      if (Number.isNaN(day.getTime())) {
+        issues.push({ code: 'need_by_format', field: 'needBy', error: 'Use a need-by date like 2026-12-20.' });
+      } else if (day.getTime() < start) {
+        issues.push({ code: 'need_by_past', field: 'needBy', error: 'The need-by date is in the past.' });
+      } else if (day.getTime() > start + 365 * 24 * 60 * 60 * 1000) {
+        issues.push({ code: 'need_by_too_far', field: 'needBy', error: 'Pick a need-by date within a year.' });
+      }
+    }
+  }
+  if (!shopForCountry(country)) {
+    issues.push({ code: 'unsupported_country', field: 'country', error: 'We ship to the EU and the United States only.' });
+  }
+  return issues;
+}
+
+function fail(code: OrderErrorCode, field: OrderIssue['field'], error: string): ParseFailure {
+  return { ok: false, code, field, error };
+}
+
+export function parseCreateOrder(body: unknown, userId: string): { ok: true; value: NormalizedOrder } | ParseFailure {
+  if (!body || typeof body !== 'object') return fail('missing_order', null, 'Missing order.');
   const raw = body as Record<string, unknown>;
   const mode = raw.mode === 'surprise' || raw.mode === 'custom' ? raw.mode : null;
-  if (!mode) return { ok: false, error: 'Choose surprise or custom.' };
+  if (!mode) return fail('invalid_mode', 'mode', 'Choose surprise or custom.');
 
   const recipient = parseRecipient(raw.recipient);
   if (!recipient.ok) return recipient;
   const shop = shopForCountry(recipient.value.country);
-  if (!shop) return { ok: false, error: 'Shipping in v1 is the EU and the United States.' };
+  if (!shop) return fail('unsupported_country', 'country', 'We ship to the EU and the United States only.');
 
   // Shipping is the flat rate here. The checkout function may replace it with a
   // Gelato quote before payment; the device cannot set the price.
@@ -73,16 +175,16 @@ export function parseCreateOrder(body: unknown, userId: string): { ok: true; val
   let templateId: string | null = null;
 
   if (mode === 'surprise') {
-    if (!isQuizAnswers(raw.quiz)) return { ok: false, error: 'Take the style quiz before a surprise tee.' };
+    if (!isQuizAnswers(raw.quiz)) return fail('quiz_required', 'quiz', 'Take the style quiz before a surprise tee.');
     quiz = raw.quiz;
   } else {
     const color = typeof raw.garmentColor === 'string' ? raw.garmentColor : '';
-    if (!(GARMENT_COLORS as readonly string[]).includes(color)) return { ok: false, error: 'Pick a tee colour.' };
+    if (!(GARMENT_COLORS as readonly string[]).includes(color)) return fail('garment_color_required', 'garmentColor', 'Pick a tee colour.');
     garmentColor = color as GarmentColor;
     const path = typeof raw.artworkPath === 'string' ? raw.artworkPath : '';
     const prefix = `${userId}/`;
     if (!path.startsWith(prefix) || path.includes('..')) {
-      return { ok: false, error: 'Upload the artwork before checkout.' };
+      return fail('artwork_required', 'artworkPath', 'Upload the artwork before checkout.');
     }
     artworkPath = path;
     customText = typeof raw.customText === 'string' ? raw.customText.slice(0, 80) : null;
@@ -127,36 +229,19 @@ export function parseCreateOrder(body: unknown, userId: string): { ok: true; val
   };
 }
 
-function parseRecipient(value: unknown): { ok: true; value: RecipientInput } | { ok: false; error: string } {
-  if (!value || typeof value !== 'object') return { ok: false, error: 'Add a shipping address.' };
+function parseRecipient(value: unknown): { ok: true; value: RecipientInput } | ParseFailure {
+  const issues = recipientIssues(value);
+  // Country support is reported by parseCreateOrder after the recipient checks.
+  const first = issues.find((issue) => issue.code !== 'unsupported_country');
+  if (first) return { ok: false, ...first };
   const raw = value as RecipientInput;
-  if (raw.forWhom !== 'self' && raw.forWhom !== 'gift') return { ok: false, error: 'Say who the tee is for.' };
   const name = (raw.name ?? '').trim();
   const line1 = (raw.line1 ?? '').trim();
   const city = (raw.city ?? '').trim();
   const postalCode = (raw.postalCode ?? '').trim();
   const country = (raw.country ?? '').trim().toUpperCase();
-  if (name.length < 2) return { ok: false, error: 'Add the recipient name.' };
-  if (line1.length < 3) return { ok: false, error: 'Add a street address.' };
-  if (city.length < 2) return { ok: false, error: 'Add a city.' };
-  if (postalCode.length < 3) return { ok: false, error: 'Add a postal code.' };
-  if (!(SIZES as readonly string[]).includes(raw.size)) return { ok: false, error: 'Pick a size.' };
-  if (country === 'US' && !(raw.regionCode ?? '').trim()) return { ok: false, error: 'Add a US state.' };
   const giftMessage = (raw.giftMessage ?? '').trim();
-  if (giftMessage.length > 180) return { ok: false, error: 'Keep the gift message under 180 characters.' };
-  if (raw.forWhom === 'gift' && giftMessage.length === 0) {
-    return { ok: false, error: 'Add a gift message. It goes in the box, the price does not.' };
-  }
-  let needBy: string | null = null;
-  if (raw.needBy) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw.needBy)) return { ok: false, error: 'Use a need-by date like 2026-12-20.' };
-    const day = new Date(`${raw.needBy}T00:00:00Z`);
-    const today = new Date();
-    const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-    if (day.getTime() < start) return { ok: false, error: 'The need-by date is in the past.' };
-    if (day.getTime() > start + 365 * 24 * 60 * 60 * 1000) return { ok: false, error: 'Pick a need-by date within a year.' };
-    needBy = raw.needBy;
-  }
+  const needBy = raw.needBy ? raw.needBy : null;
   return {
     ok: true,
     value: { ...raw, name, line1, city, postalCode, country, giftMessage, needBy },
