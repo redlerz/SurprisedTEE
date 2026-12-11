@@ -13,6 +13,7 @@ type Props = Record<string, string | number | boolean | null>;
 let client: PostHog | null = null;
 let optedOut = false;
 let started = false;
+let identified = false;
 
 export function analyticsAvailable(): boolean {
   return Boolean(posthogKey);
@@ -68,8 +69,14 @@ export function trackScreen(name: string): void {
 export function identifyUser(userId: string | null): void {
   if (!client || optedOut) return;
   try {
-    if (userId) client.identify(userId);
-    else client.reset();
+    if (userId) {
+      client.identify(userId);
+      identified = true;
+    } else if (identified) {
+      // Only reset after a real sign-out. Resetting on every launch gave each guest a new id.
+      client.reset();
+      identified = false;
+    }
   } catch {
     // Ignore.
   }

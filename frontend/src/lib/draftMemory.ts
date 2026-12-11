@@ -3,7 +3,7 @@ import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts'
 import type { TemplateId } from '../../../supabase/functions/_shared/artwork.ts';
 
 export type CustomMemory = {
-  step: 'source' | 'edit' | 'ship' | 'review';
+  step: 'source' | 'edit' | 'checkout';
   template: TemplateId;
   text: string;
   subtitle: string;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getLocales } from 'expo-localization';
@@ -6,6 +6,7 @@ import { formatMoney } from '../../supabase/functions/_shared/pricing.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { SealedTee } from '../src/components/TeeMockup';
+import { GuestCheckout } from '../src/components/GuestCheckout';
 import {
   emptyRecipient,
   RecipientForm,
@@ -39,12 +40,17 @@ export default function SurpriseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [loading, setLoading] = useState(false);
-  const validation = validateRecipient(draft);
+  const validation = validateRecipient(draft, { requireEmail: !auth.user });
   const fieldErrors = showErrors ? validation.errors : {};
   const clientRequestId = useMemo(() => requestId(), []);
   const shop = shopForCountry(draft.country);
   const currency = shop?.currency ?? 'usd';
   const total = teePrice('surprise', currency) + FLAT_SHIPPING[currency];
+
+  useEffect(() => {
+    if (step === 'review') track('checkout_review_viewed', { mode: 'surprise', is_guest: !auth.user });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   if (!profile) {
     return (
@@ -75,15 +81,18 @@ export default function SurpriseScreen() {
       setStep('ship');
       return;
     }
-    if (!auth.user) {
-      router.push({ pathname: '/auth', params: { next: '/surprise' } });
-      return;
-    }
     setLoading(true);
     setError(null);
     let started = false;
     try {
-      track('checkout_started', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
+      // Guests get an anonymous session. If the server does not allow that, fall back to sign-in.
+      const session = await auth.ensureSession();
+      if (!session) {
+        track('signin_prompt_shown', { where: 'surprise_pay', reason: 'guest_unavailable' });
+        router.push({ pathname: '/auth', params: { next: '/surprise' } });
+        return;
+      }
+      track('checkout_started', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
       started = true;
       const order = await payFor({
         mode: 'surprise',
@@ -93,7 +102,7 @@ export default function SurpriseScreen() {
       });
       draftMemory.clear();
       if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
-        track('order_completed', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
+        track('order_completed', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
       }
       router.replace(`/order/${order.id}`);
     } catch (err) {
@@ -115,7 +124,7 @@ export default function SurpriseScreen() {
           <>
             <Title>Where should it go?</Title>
             <Subtitle>{`${profile.title}. ${profile.summary}`}</Subtitle>
-            <RecipientForm value={draft} onChange={updateDraft} errors={fieldErrors} />
+            <RecipientForm value={draft} onChange={updateDraft} errors={fieldErrors} requireEmail={!auth.user} />
             <ErrorText>{showErrors && validation.first ? `Check the highlighted fields. ${validation.first.error}` : null}</ErrorText>
             <PrimaryButton label="Review the sealed order" onPress={review} />
           </>
@@ -131,6 +140,7 @@ export default function SurpriseScreen() {
               <Text style={styles.price}>{formatMoney(total, currency)}</Text>
               <Text style={styles.hint}>Tee {formatMoney(teePrice('surprise', currency), currency)} + shipping {formatMoney(FLAT_SHIPPING[currency], currency)}. A live printer quote can replace the shipping line before you pay.</Text>
             </View>
+            <GuestCheckout mode="surprise" />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton
               label={auth.configured ? `Pay ${formatMoney(total, currency)}` : `Pay in sandbox ${formatMoney(total, currency)}`}

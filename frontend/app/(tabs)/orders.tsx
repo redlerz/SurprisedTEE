@@ -17,7 +17,7 @@ export default function OrdersScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    if (!auth.user) {
+    if (!auth.sessionUserId) {
       setOrders([]);
       return;
     }
@@ -30,7 +30,7 @@ export default function OrdersScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [auth.user]);
+  }, [auth.sessionUserId]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
@@ -41,9 +41,15 @@ export default function OrdersScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.pink} />}
       >
         <Text style={styles.title}>Orders</Text>
-        {!auth.user ? <Text style={styles.muted}>Sign in to see orders placed on this account.</Text> : null}
+        {!auth.sessionUserId ? <Text style={styles.muted}>Orders you place show up here. Guest checkout is fine, no account needed.</Text> : null}
+        {auth.isGuest ? (
+          <Pressable style={styles.card} onPress={() => router.push('/auth')}>
+            <Text style={styles.cardTitle}>Keep these orders</Text>
+            <Text style={styles.muted}>Guest orders live on this device. Create an account with email to keep them if you change phone.</Text>
+          </Pressable>
+        ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {auth.user && orders.length === 0 && !error ? <Text style={styles.muted}>No tees yet.</Text> : null}
+        {auth.sessionUserId && orders.length === 0 && !error ? <Text style={styles.muted}>No tees yet.</Text> : null}
         {orders.map((order) => (
           <Pressable key={order.id} style={styles.card} onPress={() => router.push(`/order/${order.id}`)}>
             <Text style={styles.cardTitle}>{order.mode === 'surprise' ? 'Surprise tee' : 'Custom tee'}</Text>

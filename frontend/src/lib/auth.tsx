@@ -9,10 +9,24 @@ import { identifyUser, track } from './analytics';
 
 type AuthUser = { id: string; email: string | null; name: string | null };
 
+/** A session the shopper can check out with: a signed-in account or an anonymous guest. */
+export type CheckoutSession = { id: string; guest: boolean };
+
 type AuthContextValue = {
   ready: boolean;
   configured: boolean;
+  /** The signed-in account. Null for guests, who only have an anonymous session. */
   user: AuthUser | null;
+  /** Orders can be read for this session: an account or a guest. */
+  sessionUserId: string | null;
+  isGuest: boolean;
+  /**
+   * Returns the current session, or starts a guest (anonymous) one. Null when guest
+   * sessions are not available, in which case the caller should ask for sign-in.
+   */
+  ensureSession: () => Promise<CheckoutSession | null>;
+  /** Turns the guest session into an email account, so guest orders stay in the history. */
+  upgradeGuest: (email: string, password: string, name: string) => Promise<'confirm' | 'done'>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<'session' | 'confirm'>;
   signInWithGoogle: () => Promise<void>;
@@ -24,7 +38,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function fromSession(session: Session | null): AuthUser | null {
   const user = session?.user;
-  if (!user) return null;
+  if (!user || user.is_anonymous) return null;
   return { id: user.id, email: user.email ?? null, name: metadataName(user) };
 }
 
@@ -40,6 +54,7 @@ function fromDemo(user: DemoUser | null): AuthUser | null {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -53,12 +68,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const { data } = await supabase.auth.getSession();
-      if (active) setUser(fromSession(data.session));
-      if (active) setReady(true);
+      if (active) {
+        setUser(fromSession(data.session));
+        setSessionUserId(data.session?.user.id ?? null);
+        setReady(true);
+      }
     })();
     if (!supabase) return () => { active = false; };
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(fromSession(session));
+      setSessionUserId(session?.user.id ?? null);
     });
     return () => {
       active = false;
@@ -66,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Supabase user id only. Never email or name. Demo users are local, so skip them.
+  // Supabase user id only. Never email or name. Demo users and guests are not identified.
   useEffect(() => {
     if (!ready || !supabase) return;
     identifyUser(user?.id ?? null);
@@ -76,6 +95,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ready,
     configured: isSupabaseConfigured,
     user,
+    sessionUserId,
+    isGuest: sessionUserId !== null && user === null,
+    ensureSession: async () => {
+      if (!supabase) {
+        const demo = (await demoUser()) ?? (await demoSignUp('guest@demo.local', 'Guest'));
+        setUser(fromDemo(demo));
+        return { id: demo.id, guest: false };
+      }
+      const { data } = await supabase.auth.getSession();
+      const existing = data.session?.user;
+      if (existing) return { id: existing.id, guest: Boolean(existing.is_anonymous) };
+      const { data: anon, error } = await supabase.auth.signInAnonymously();
+      if (error || !anon.user) {
+        track('guest_session_failed', { reason: error?.code ?? 'unknown' });
+        return null;
+      }
+      track('guest_session_started');
+      return { id: anon.user.id, guest: true };
+    },
+    upgradeGuest: async (email, password, name) => {
+      if (!supabase) throw new Error('Supabase is not configured.');
+      if (password.length < 8) throw new Error('Use at least 8 characters.');
+      const { error } = await supabase.auth.updateUser({ email: email.trim(), password, data: { name } });
+      if (error) throw new Error(error.message);
+      track('guest_upgraded', { method: 'email' });
+      return 'confirm';
+    },
     signIn: async (email, password) => {
       if (!supabase) {
         const demo = await demoSignUp(email, email.split('@')[0] ?? 'Guest');
@@ -143,7 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       await supabase.auth.signOut();
     },
-  }), [ready, user]);
+  }), [ready, user, sessionUserId]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

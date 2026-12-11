@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ErrorText, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { saveProfile } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
+import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { TeeArt } from '../src/components/TeeArt';
@@ -16,6 +17,12 @@ export default function RevealScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const hasProfile = Boolean(profile);
+  useEffect(() => {
+    if (hasProfile) track('reveal_viewed', { is_guest: !auth.user });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasProfile]);
+
   if (!profile) {
     return (
       <Screen>
@@ -27,9 +34,11 @@ export default function RevealScreen() {
     );
   }
 
-  const save = async () => {
+  // Ordering never needs an account. A signed-in shopper also saves the profile.
+  const order = async () => {
+    track('reveal_continue', { action: auth.user ? 'order_signed_in' : 'order_guest' });
     if (!auth.user) {
-      router.push({ pathname: '/auth', params: { next: '/reveal' } });
+      router.replace('/surprise');
       return;
     }
     setSaving(true);
@@ -39,6 +48,21 @@ export default function RevealScreen() {
       router.replace('/surprise');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the profile.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const google = async () => {
+    track('reveal_continue', { action: 'google' });
+    setSaving(true);
+    setError(null);
+    try {
+      await auth.signInWithGoogle();
+      await saveProfile(profile);
+      router.replace('/surprise');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
       setSaving(false);
     }
@@ -55,16 +79,19 @@ export default function RevealScreen() {
         <Subtitle>{profile.summary}</Subtitle>
         <View style={styles.card}>
           <Text style={styles.cardText}>
-            Saving this profile is what a surprise tee is matched against. The print stays sealed. You can retake the quiz any time.
+            A surprise tee is matched to this profile. The print stays sealed. No account needed to order, and you can retake the quiz any time.
           </Text>
         </View>
         <ErrorText>{error}</ErrorText>
         <PrimaryButton
-          label={auth.user ? 'Save and order a surprise' : 'Create an account to save it'}
-          onPress={() => void save()}
+          label={auth.user ? 'Save and order a surprise' : 'Order my surprise tee'}
+          onPress={() => void order()}
           loading={saving}
         />
-        <PrimaryButton label="Browse without saving" secondary onPress={() => router.replace('/(tabs)')} />
+        {auth.user ? null : (
+          <PrimaryButton label="Sign in with Google to save it" secondary onPress={() => void google()} loading={saving} />
+        )}
+        <PrimaryButton label="Browse without ordering" secondary onPress={() => { track('reveal_continue', { action: 'browse' }); router.replace('/(tabs)'); }} />
       </ScrollView>
     </Screen>
   );

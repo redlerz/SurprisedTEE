@@ -39,6 +39,13 @@ export default function AuthScreen() {
     setError(null);
     setNotice(null);
     try {
+      if (mode === 'sign-up' && auth.isGuest) {
+        // Keep the guest session, so orders placed as a guest stay in this account's history.
+        await auth.upgradeGuest(email, password, name);
+        setNotice('Check your email to confirm the account. Your guest orders stay with it.');
+        setMode('sign-in');
+        return;
+      }
       if (mode === 'sign-up') {
         const result = await auth.signUp(email, password, name);
         if (result === 'confirm') {
@@ -63,7 +70,7 @@ export default function AuthScreen() {
         <Pressable onPress={() => router.back()}>
           <Text style={styles.back}>Back</Text>
         </Pressable>
-        <Title>{mode === 'sign-up' ? 'Save your profile' : 'Welcome back'}</Title>
+        <Title>{mode === 'sign-up' ? (auth.isGuest ? 'Keep your orders' : 'Save your profile') : 'Welcome back'}</Title>
         <Subtitle>
           {auth.configured
             ? 'Email or Google. No subscription.'
@@ -85,6 +92,11 @@ export default function AuthScreen() {
             });
           }}
         />
+        {auth.isGuest ? (
+          <Text style={styles.notice}>
+            Orders you placed as a guest stay with this account if you create it with email. Google sign-in starts a separate account, so guest orders would stay on this device only.
+          </Text>
+        ) : null}
         <Pressable onPress={() => setMode(mode === 'sign-up' ? 'sign-in' : 'sign-up')}>
           <Text style={styles.switch}>{mode === 'sign-up' ? 'I already have an account' : 'Need an account?'}</Text>
         </Pressable>

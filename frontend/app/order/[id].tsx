@@ -4,6 +4,7 @@ import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { formatMoney } from '../../../supabase/functions/_shared/pricing.ts';
 import type { PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import { getOrder } from '../../src/lib/api';
+import { useAuth } from '../../src/lib/auth';
 import { STATUS_FLOW, statusLabel } from '../../src/lib/status';
 import { SealedTee, TeeMockup } from '../../src/components/TeeMockup';
 import { Screen } from '../../src/components/Screen';
@@ -12,6 +13,7 @@ import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts'
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const auth = useAuth();
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +81,9 @@ export default function OrderScreen() {
                 </Pressable>
               ) : null}
             </View>
+            {auth.isGuest ? (
+              <Link href="/auth" style={styles.back}>Create an account to keep this order</Link>
+            ) : null}
           </>
         ) : null}
       </ScrollView>

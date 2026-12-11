@@ -9,7 +9,6 @@ import {
   GIFT_MESSAGE_MAX,
   recipientIssues,
   type RecipientField,
-  type RecipientIssue,
 } from '../../../supabase/functions/_shared/orderModel.ts';
 import { colors, fonts, palette, sticker } from '../theme';
 import { Chip, Field, FieldError } from './ui';
@@ -48,7 +47,9 @@ export function emptyRecipient(country: string): RecipientDraft {
   };
 }
 
-export type RecipientErrors = Partial<Record<RecipientField, string>>;
+export type RecipientErrors = Partial<Record<RecipientField | 'email', string>>;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** The recipient object both screens send to create-tee-order. */
 export function recipientPayload(draft: RecipientDraft) {
@@ -59,11 +60,22 @@ export function recipientPayload(draft: RecipientDraft) {
  * Runs the exact checks create-tee-order runs (shared from orderModel.ts),
  * so Pay is only offered when the server will accept the address.
  */
-export function validateRecipient(draft: RecipientDraft): { errors: RecipientErrors; first: RecipientIssue | null } {
-  const issues = recipientIssues(recipientPayload(draft));
+export function validateRecipient(
+  draft: RecipientDraft,
+  options: { requireEmail?: boolean } = {},
+): { errors: RecipientErrors; first: { field: string; error: string } | null } {
+  const issues: { field: string; error: string }[] = [...recipientIssues(recipientPayload(draft))];
   const errors: RecipientErrors = {};
+  // Guests have no account email, so we need one for the receipt and shipping updates.
+  const email = draft.email.trim();
+  if (options.requireEmail && !EMAIL_PATTERN.test(email)) {
+    issues.unshift({ field: 'email', error: 'Add your email for the receipt and shipping updates.' });
+  } else if (email && !EMAIL_PATTERN.test(email)) {
+    issues.push({ field: 'email', error: 'That email does not look right.' });
+  }
   for (const issue of issues) {
-    if (!errors[issue.field]) errors[issue.field] = issue.error;
+    const key = issue.field as keyof RecipientErrors;
+    if (!errors[key]) errors[key] = issue.error;
   }
   return { errors, first: issues[0] ?? null };
 }
@@ -72,11 +84,15 @@ export function RecipientForm({
   value,
   onChange,
   errors = {},
+  requireEmail = false,
 }: {
   value: RecipientDraft;
   onChange: (next: RecipientDraft) => void;
   errors?: RecipientErrors;
+  /** Guests have no account email. */
+  requireEmail?: boolean;
 }) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const [countriesOpen, setCountriesOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [metric, setMetric] = useState(true);
@@ -102,6 +118,19 @@ export function RecipientForm({
     }
   };
 
+  const emailField = (
+    <Field
+      label={requireEmail ? 'Your email (receipt and shipping updates)' : 'Email for shipping updates, optional'}
+      required={requireEmail}
+      error={errors.email}
+      value={value.email}
+      onChangeText={(email) => patch({ email })}
+      keyboardType="email-address"
+      autoCapitalize="none"
+      autoComplete="email"
+    />
+  );
+
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
@@ -120,6 +149,7 @@ export function RecipientForm({
         autoCapitalize="words"
         autoComplete="name"
       />
+      {requireEmail ? emailField : null}
       <Field label="Street" required error={errors.line1} value={value.line1} onChangeText={(line1) => patch({ line1 })} autoComplete="street-address" />
       <Field label="Apartment, optional" value={value.line2} onChangeText={(line2) => patch({ line2 })} />
       <Field label="City" required error={errors.city} value={value.city} onChangeText={(city) => patch({ city })} />
@@ -160,6 +190,24 @@ export function RecipientForm({
         ))}
       </View>
       <FieldError>{errors.size}</FieldError>
+      {value.forWhom === 'gift' ? (
+        <Field
+          label="Gift message (in the box, no price)"
+          required
+          error={errors.giftMessage}
+          value={value.giftMessage}
+          onChangeText={(giftMessage) => patch({ giftMessage })}
+          multiline
+          maxLength={GIFT_MESSAGE_MAX}
+          placeholder="Happy birthday! Thought of you."
+        />
+      ) : null}
+      <Pressable onPress={() => setMoreOpen((open) => !open)} accessibilityRole="button">
+        <Text style={styles.link}>{moreOpen ? 'Hide extra options' : 'Extra options: size help, occasion, need-by date, email'}</Text>
+      </Pressable>
+      {moreOpen || errors.needBy || errors.email ? (
+        <View style={styles.wrap}>
+          {requireEmail ? null : emailField}
       <Pressable onPress={() => setHelp((open) => !open)}>
         <Text style={styles.link}>{help ? 'Hide size help' : 'Help me pick a size'}</Text>
       </Pressable>
@@ -196,19 +244,8 @@ export function RecipientForm({
         ))}
       </View>
       <Field label="Need it by (YYYY-MM-DD), optional" error={errors.needBy} value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
-      {value.forWhom === 'gift' ? (
-        <Field
-          label="Gift message (in the box, no price)"
-          required
-          error={errors.giftMessage}
-          value={value.giftMessage}
-          onChangeText={(giftMessage) => patch({ giftMessage })}
-          multiline
-          maxLength={GIFT_MESSAGE_MAX}
-          placeholder="Happy birthday! Thought of you."
-        />
+        </View>
       ) : null}
-      <Field label="Email for shipping updates, optional" value={value.email} onChangeText={(email) => patch({ email })} keyboardType="email-address" autoCapitalize="none" />
     </View>
   );
 }
