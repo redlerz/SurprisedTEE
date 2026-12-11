@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
+import * as NavigationBar from 'expo-navigation-bar';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/lib/auth';
 import { colors } from '../src/theme';
 import { initAnalytics, trackScreen } from '../src/lib/analytics';
+import { useCurrencyStore } from '../src/lib/currency';
 
 // Keep the native splash up until the brand fonts are ready.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -43,6 +46,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     void initAnalytics();
+    void useCurrencyStore.getState().hydrate();
+    if (Platform.OS === 'android') {
+      // Dark navigation-bar buttons over the white tab bar (edge-to-edge).
+      void NavigationBar.setButtonStyleAsync('dark').catch(() => undefined);
+    }
   }, []);
 
   if (!ready) return null;

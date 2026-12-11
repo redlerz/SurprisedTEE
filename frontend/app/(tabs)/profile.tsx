@@ -5,8 +5,45 @@ import { ErrorText, Field, PrimaryButton, Subtitle, Title } from '../../src/comp
 import { useAuth } from '../../src/lib/auth';
 import { analyticsAvailable, analyticsOptedOut, setAnalyticsOptOut } from '../../src/lib/analytics';
 import { useStore } from '../../src/store/useStore';
+import { currencyFromLocale, useCurrencyStore, useDisplayCurrency } from '../../src/lib/currency';
+import type { Currency } from '../../../supabase/functions/_shared/types.ts';
 import { Screen } from '../../src/components/Screen';
-import { colors, fonts, palette, sticker, type } from '../../src/theme';
+import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
+
+const CURRENCIES: { value: Currency; label: string }[] = [
+  { value: 'eur', label: '€ EUR' },
+  { value: 'usd', label: '$ USD' },
+];
+
+function CurrencySwitch() {
+  const current = useDisplayCurrency();
+  const chosen = useCurrencyStore((state) => state.chosen);
+  const choose = useCurrencyStore((state) => state.choose);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.kicker}>Currency</Text>
+      <View style={styles.segment} accessibilityRole="radiogroup">
+        {CURRENCIES.map((option) => {
+          const on = current === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[styles.segmentItem, on && styles.segmentOn]}
+              onPress={() => void choose(option.value)}
+            >
+              <Text style={styles.segmentText}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.copy}>
+        {chosen ? 'Used for prices in the app.' : `Picked from your phone's region (${currencyFromLocale().toUpperCase()}).`} At checkout you pay in the currency of the ship-to country: euros in the EU, dollars in the US.
+      </Text>
+    </View>
+  );
+}
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -61,6 +98,7 @@ export default function ProfileScreen() {
         ) : (
           <PrimaryButton label="Sign in" onPress={() => router.push('/auth')} />
         )}
+        <CurrencySwitch />
         {analyticsAvailable() ? (
           <Pressable
             accessibilityRole="switch"
@@ -115,5 +153,17 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   copy: { color: colors.muted, lineHeight: 20, fontFamily: fonts.body },
   link: { color: colors.link, fontFamily: fonts.bodyBold, textDecorationLine: 'underline' },
+  segment: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  segmentItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    backgroundColor: palette.white,
+  },
+  segmentOn: { backgroundColor: palette.sun, ...hardShadow(2) },
+  segmentText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   danger: { marginTop: 12, gap: 10, paddingTop: 16, borderTopWidth: 3, borderTopColor: palette.ink },
 });

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, hardShadow, palette } from '../../src/theme';
 
 function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focused: boolean }) {
@@ -13,6 +14,8 @@ function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focu
 }
 
 export default function TabLayout() {
+  // Edge-to-edge is on, so the tab bar must sit above the phone's navigation bar.
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -20,20 +23,21 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.bg },
         tabBarActiveTintColor: palette.ink,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.bodyBold, fontSize: 11, marginTop: 4 },
+        tabBarLabelStyle: { fontFamily: fonts.bodyBold, fontSize: 11, marginTop: 3 },
         tabBarStyle: {
           backgroundColor: palette.white,
           borderTopColor: palette.ink,
           borderTopWidth: 4,
-          height: Platform.OS === 'ios' ? 92 : 76,
-          paddingTop: 8,
+          height: 64 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Shop',
+          title: 'Create',
           tabBarIcon: ({ focused }) => <TabIcon name={focused ? 'shirt' : 'shirt-outline'} focused={focused} />,
         }}
       />
