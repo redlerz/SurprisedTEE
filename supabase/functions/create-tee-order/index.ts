@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
         artwork_path: order.artworkPath,
         custom_text: order.customText,
         template_id: order.templateId,
+        // Only sent when set, so Auto orders also save before the text_color migration is applied.
+        ...(order.textColor ? { text_color: order.textColor } : {}),
       })
       .select('*')
       .single();

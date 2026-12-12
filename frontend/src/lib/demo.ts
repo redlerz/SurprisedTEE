@@ -85,6 +85,7 @@ export async function demoCreateOrder(body: unknown): Promise<PublicOrder> {
     artwork_path: parsed.value.artworkPath,
     custom_text: parsed.value.customText,
     template_id: parsed.value.templateId,
+    text_color: parsed.value.textColor,
     tracking_number: null,
     tracking_url: null,
     provider: null,

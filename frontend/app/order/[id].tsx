@@ -10,6 +10,7 @@ import { SealedTee, TeeMockup } from '../../src/components/TeeMockup';
 import { Screen } from '../../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
+import { parseTextColor, TEXT_HEX } from '../../../supabase/functions/_shared/textColor.ts';
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,6 +51,7 @@ export default function OrderScreen() {
                 color={(order.garmentColor as GarmentColor) || 'black'}
                 text={order.customText ?? undefined}
                 small={order.templateId === 'chest'}
+                ink={parseTextColor(order.textColor) ? TEXT_HEX[parseTextColor(order.textColor)!] : undefined}
               />
             )}
             <View style={styles.card}>
@@ -67,7 +69,7 @@ export default function OrderScreen() {
               <Text style={styles.line}>{order.addressLine1}</Text>
               {order.addressLine2 ? <Text style={styles.line}>{order.addressLine2}</Text> : null}
               <Text style={styles.line}>{order.city} {order.postalCode} {order.shipCountry}</Text>
-              <Text style={styles.line}>{t('order.sizeLine', { size: order.size })}{order.garmentColor ? ` · ${tDyn('garment', order.garmentColor)}` : ''}</Text>
+              <Text style={styles.line}>{t('order.sizeLine', { size: order.size })}{order.garmentColor ? ` · ${tDyn('garment', order.garmentColor)}` : ''}{parseTextColor(order.textColor) ? ` · ${t('order.textInk', { ink: tDyn('textColour', order.textColor!) })}` : ''}</Text>
               {order.giftMessage ? <Text style={styles.line}>{t('order.giftNote', { message: order.giftMessage })}</Text> : null}
               {order.hidePrice ? <Text style={styles.muted}>{t('order.noPrice')}</Text> : null}
               <Text style={styles.price}>{money(order.totalCents, order.currency)}</Text>

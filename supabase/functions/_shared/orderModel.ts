@@ -1,6 +1,7 @@
 import { FLAT_SHIPPING, teePrice } from './pricing.ts';
 import { isQuizAnswers } from './quiz.ts';
 import { shopForCountry } from './regions.ts';
+import { parseTextColor, storedTextColor, type TextColor } from './textColor.ts';
 import { GARMENT_COLORS, SIZES } from './types.ts';
 import type { Currency, ForWhom, GarmentColor, OrderMode, OrderStatus, QuizAnswers, ShipRegion, Size } from './types.ts';
 
@@ -46,6 +47,8 @@ export type NormalizedOrder = {
   artworkPath: string | null;
   customText: string | null;
   templateId: string | null;
+  /** Custom words only. null = Auto (black or white). */
+  textColor: TextColor | null;
   clientRequestId: string;
 };
 
@@ -173,6 +176,7 @@ export function parseCreateOrder(body: unknown, userId: string): { ok: true; val
   let artworkPath: string | null = null;
   let customText: string | null = null;
   let templateId: string | null = null;
+  let textColor: TextColor | null = null;
 
   if (mode === 'surprise') {
     if (!isQuizAnswers(raw.quiz)) return fail('quiz_required', 'quiz', 'Take the style quiz before a surprise tee.');
@@ -189,6 +193,9 @@ export function parseCreateOrder(body: unknown, userId: string): { ok: true; val
     artworkPath = path;
     customText = typeof raw.customText === 'string' ? raw.customText.slice(0, 80) : null;
     templateId = typeof raw.templateId === 'string' && TEMPLATES.has(raw.templateId) ? raw.templateId : null;
+    // Older apps send no textColor: that is Auto. An unreadable colour is stored as Auto too,
+    // which is what the app prints in that case.
+    textColor = templateId ? storedTextColor(garmentColor, parseTextColor(raw.textColor)) : null;
   }
 
   const clientRequestId = typeof raw.clientRequestId === 'string' && raw.clientRequestId.length >= 8
@@ -224,6 +231,7 @@ export function parseCreateOrder(body: unknown, userId: string): { ok: true; val
       artworkPath,
       customText,
       templateId,
+      textColor,
       clientRequestId,
     },
   };
@@ -278,6 +286,8 @@ export type OrderRow = {
   artwork_path: string | null;
   custom_text: string | null;
   template_id: string | null;
+  /** Added in migration 20261212200000; missing on rows read with the older column list. */
+  text_color?: string | null;
   tracking_number: string | null;
   tracking_url: string | null;
   provider: string | null;
@@ -314,6 +324,7 @@ export type PublicOrder = {
   hidePrice: boolean;
   customText: string | null;
   templateId: string | null;
+  textColor: string | null;
   trackingNumber: string | null;
   trackingUrl: string | null;
   provider: string | null;
@@ -361,6 +372,9 @@ export const PUBLIC_ORDER_COLUMNS = [
   'shipped_at',
 ].join(', ');
 
+/** The public columns plus text_color. Needs migration 20261212200000; the app falls back to PUBLIC_ORDER_COLUMNS without it. */
+export const PUBLIC_ORDER_COLUMNS_WITH_TEXT_COLOR = PUBLIC_ORDER_COLUMNS + ', text_color';
+
 export function toPublicOrder(row: OrderRow): PublicOrder {
   const sealed = row.mode === 'surprise';
   return {
@@ -388,6 +402,7 @@ export function toPublicOrder(row: OrderRow): PublicOrder {
     hidePrice: row.hide_price,
     customText: sealed ? null : row.custom_text,
     templateId: sealed ? null : row.template_id,
+    textColor: sealed ? null : (row.text_color ?? null),
     trackingNumber: row.tracking_number,
     trackingUrl: row.tracking_url,
     provider: row.provider,

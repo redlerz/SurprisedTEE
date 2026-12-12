@@ -20,7 +20,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.surprisetee.app",
-      "versionCode": 108,
+      "versionCode": 109,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",

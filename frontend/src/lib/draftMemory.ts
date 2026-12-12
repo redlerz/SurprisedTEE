@@ -1,6 +1,7 @@
 import type { RecipientDraft } from '../components/RecipientForm';
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
 import type { TemplateId } from '../../../supabase/functions/_shared/artwork.ts';
+import type { TextColorChoice } from '../../../supabase/functions/_shared/textColor.ts';
 
 export type CustomMemory = {
   step: 'source' | 'edit' | 'checkout';
@@ -8,6 +9,8 @@ export type CustomMemory = {
   text: string;
   subtitle: string;
   garment: GarmentColor;
+  /** Missing on drafts from before 109: Auto. */
+  textColor?: TextColorChoice;
   imageUri: string | null;
   kind: 'png' | 'jpeg' | 'svg' | 'template';
   width?: number;

@@ -11,7 +11,7 @@ import {
 import { supabase } from './supabase';
 import { t } from '../i18n';
 import { serverMessage } from '../i18n/errors';
-import { PUBLIC_ORDER_COLUMNS, toPublicOrder, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
+import { PUBLIC_ORDER_COLUMNS, PUBLIC_ORDER_COLUMNS_WITH_TEXT_COLOR, toPublicOrder, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import type { StyleProfile } from '../../../supabase/functions/_shared/types.ts';
 
 /** An error from one of our edge functions, with the server's own message and code. */
@@ -157,19 +157,34 @@ export async function confirmMock(orderId: string): Promise<PublicOrder> {
   return data.order;
 }
 
+type QueryResult = { data: unknown; error: { message: string; code?: string } | null };
+
+/**
+ * Reads orders with text_color, and without it if the database does not have that column yet
+ * (migration 20261212200000 not applied: 42703 undefined column, 42501 no column grant).
+ */
+async function withTextColorFallback<T extends QueryResult>(run: (columns: string) => PromiseLike<T>): Promise<T> {
+  const first = await run(PUBLIC_ORDER_COLUMNS_WITH_TEXT_COLOR);
+  if (!first.error) return first;
+  const code = first.error.code ?? '';
+  const missingColumn = code === '42703' || code === '42501' || /text_color/.test(first.error.message);
+  return missingColumn ? run(PUBLIC_ORDER_COLUMNS) : first;
+}
+
 export async function listOrders(): Promise<PublicOrder[]> {
   if (!isSupabaseConfigured || !supabase) return demoList();
-  const { data, error } = await supabase
-    .from('tee_orders')
-    .select(PUBLIC_ORDER_COLUMNS)
-    .order('created_at', { ascending: false });
+  const client = supabase;
+  const { data, error } = await withTextColorFallback((columns) =>
+    client.from('tee_orders').select(columns).order('created_at', { ascending: false }),
+  );
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => toPublicOrder(row as never));
 }
 
 export async function getOrder(id: string): Promise<PublicOrder | null> {
   if (!isSupabaseConfigured || !supabase) return demoGet(id);
-  const { data, error } = await supabase.from('tee_orders').select(PUBLIC_ORDER_COLUMNS).eq('id', id).maybeSingle();
+  const client = supabase;
+  const { data, error } = await withTextColorFallback((columns) => client.from('tee_orders').select(columns).eq('id', id).maybeSingle());
   if (error) throw new Error(error.message);
   return data ? toPublicOrder(data as never) : null;
 }

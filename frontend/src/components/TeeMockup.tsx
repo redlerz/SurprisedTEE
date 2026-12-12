@@ -12,14 +12,17 @@ export function TeeMockup({
   text,
   subtitle,
   small,
+  ink: inkOverride,
 }: {
   color: GarmentColor;
   imageUri?: string | null;
   text?: string;
   subtitle?: string;
   small?: boolean;
+  /** Text colour for words; defaults to the automatic black or white. */
+  ink?: string;
 }) {
-  const ink = inkFor(color);
+  const ink = inkOverride ?? inkFor(color);
   const [box, setBox] = useState(260);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;

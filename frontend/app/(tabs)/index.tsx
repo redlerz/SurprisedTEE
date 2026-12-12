@@ -1,35 +1,21 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { teePrice } from '../../../supabase/functions/_shared/pricing.ts';
 import type { Currency, OrderMode } from '../../../supabase/functions/_shared/types.ts';
 import { useAuth } from '../../src/lib/auth';
 import { track } from '../../src/lib/analytics';
 import { useDisplayCurrency } from '../../src/lib/currency';
-import { profileTitle, useI18n } from '../../src/i18n';
+import { useI18n, type Key } from '../../src/i18n';
+import { ARCHETYPE_EMOJI, archetypeFor } from '../../src/lib/archetype';
+import { nextTeaser } from '../../src/lib/teasers';
 import { useStore } from '../../src/store/useStore';
 import { Screen } from '../../src/components/Screen';
-import { TeeArt } from '../../src/components/TeeArt';
+import { FlipWordsTee, LivingTee, RotatingHeadline, ShakeHint, ShakeSensor, useHomeMotion } from '../../src/components/HomeFun';
 import { Wordmark } from '../../src/components/Wordmark';
 import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
-import { G, Rect, Text as SvgText } from 'react-native-svg';
-
-function WordsSticker() {
-  const { t } = useI18n();
-  return (
-    <G rotation={-4} origin="120, 124">
-      <Rect x={74} y={92} width={92} height={64} rx={9} fill={palette.sun} stroke={palette.ink} strokeWidth={4} />
-      <SvgText x={120} y={119} textAnchor="middle" fontFamily={fonts.display} fontSize={22} fill={palette.ink}>
-        {t('home.wordsYour')}
-      </SvgText>
-      <SvgText x={120} y={143} textAnchor="middle" fontFamily={fonts.display} fontSize={22} fill={palette.pink} stroke={palette.ink} strokeWidth={1.2}>
-        {t('home.wordsWords')}
-      </SvgText>
-    </G>
-  );
-}
-
 
 function Chip({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
   return (
@@ -68,12 +54,47 @@ export default function HomeScreen() {
   const auth = useAuth();
   const currency = useDisplayCurrency();
   const { t, fromPrice } = useI18n();
+  const resetQuiz = useStore((state) => state.resetQuiz);
+  const motion = useHomeMotion();
+  const archetype = profile ? archetypeFor(profile) : null;
+  const archetypeName = archetype ? t(`archetype.${archetype}.name` as Key) : '';
+  const [poke, setPoke] = useState(0);
+  const [idea, setIdea] = useState<number | null>(null);
+
+  const showHint = useCallback((source: 'shake' | 'long_press') => {
+    setIdea((current) => {
+      const next = nextTeaser(current);
+      track('home_shake_hint', { source, reroll: current !== null });
+      return next;
+    });
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+  }, []);
+  const onShake = useCallback(() => showHint('shake'), [showHint]);
+
+  const pokeTee = () => {
+    setPoke((n) => n + 1);
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  };
+
+  const retake = () => {
+    track('home_badge_retake', { archetype });
+    void resetQuiz();
+    router.push('/quiz');
+  };
 
   return (
     <Screen edges={['top']}>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Wordmark height={38} />
+          <Pressable
+            accessibilityRole="image"
+            accessibilityLabel="SURPRISE tee"
+            accessibilityHint={t('home.wordmarkHint')}
+            onLongPress={() => showHint('long_press')}
+            delayLongPress={450}
+          >
+            <Wordmark height={38} />
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('home.profileA11y')}
@@ -84,9 +105,7 @@ export default function HomeScreen() {
             <Ionicons name="person-outline" size={22} color={palette.ink} />
           </Pressable>
         </View>
-        <Text style={styles.tag} accessibilityRole="header">
-          <Text style={styles.tagAccent}>{t('home.tagAccent')}</Text>{t('home.tagRest')}
-        </Text>
+        <RotatingHeadline active={motion.active} still={motion.still} />
         <View style={styles.chips}>
           <Chip icon="checkmark" label={t('home.chipNoSub')} />
           <Chip icon="globe-outline" label={t('home.chipShips')} />
@@ -100,19 +119,36 @@ export default function HomeScreen() {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('home.surprise.a11y', { price: fromPrice(teePrice('surprise', currency), currency) })}
+          accessibilityLabel={
+            archetype
+              ? t('home.badge.a11y', { name: archetypeName, price: fromPrice(teePrice('surprise', currency), currency) })
+              : t('home.surprise.a11y', { price: fromPrice(teePrice('surprise', currency), currency) })
+          }
           style={({ pressed }) => [styles.card, { backgroundColor: palette.mint }, pressed && styles.pressed]}
+          onPressIn={pokeTee}
           onPress={() => { track('mode_selected', { mode: 'surprise' }); router.push(profile ? '/surprise' : '/quiz'); }}
         >
           <View style={styles.cardText}>
             <Text style={styles.kicker}>{t('home.surprise.kicker')}</Text>
             <Text style={styles.cardTitle}>{t('home.surprise.title')}</Text>
-            <Text style={styles.cardCopy} numberOfLines={3}>
-              {profile ? t('home.surprise.copyProfile', { title: profileTitle(profile) }) : t('home.surprise.copyQuiz')}
-            </Text>
+            {archetype ? (
+              <>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeEmoji}>{ARCHETYPE_EMOJI[archetype]}</Text>
+                  <Text style={styles.badgeName}>{archetypeName}</Text>
+                </View>
+                <Text style={styles.cardCopy}>{t('home.badge.sealed')}</Text>
+                <Pressable accessibilityRole="link" hitSlop={8} onPress={retake} style={styles.retake}>
+                  <Ionicons name="refresh" size={13} color={palette.ink} />
+                  <Text style={styles.retakeText}>{t('home.badge.retake')}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.cardCopy} numberOfLines={3}>{t('home.surprise.copyQuiz')}</Text>
+            )}
           </View>
           <View style={[styles.art, { transform: [{ rotate: '7deg' }] }]} pointerEvents="none">
-            <TeeArt size={164} face />
+            <LivingTee size={164} active={motion.active} still={motion.still} poke={poke} />
           </View>
           <PriceRow mode="surprise" currency={currency} />
         </Pressable>
@@ -128,9 +164,7 @@ export default function HomeScreen() {
             <Text style={styles.cardCopy} numberOfLines={3}>{t('home.custom.copy')}</Text>
           </View>
           <View style={[styles.art, { transform: [{ rotate: '-6deg' }] }]} pointerEvents="none">
-            <TeeArt size={164} fill={palette.white}>
-              <WordsSticker />
-            </TeeArt>
+            <FlipWordsTee size={164} active={motion.active} still={motion.still} />
           </View>
           <PriceRow mode="custom" currency={currency} />
         </Pressable>
@@ -148,6 +182,18 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
+      {motion.active ? <ShakeSensor onShake={onShake} /> : null}
+      <ShakeHint
+        visible={idea !== null}
+        idea={idea ?? 0}
+        goLabel={profile ? t('home.shake.goOrder') : t('home.shake.goQuiz')}
+        onAnother={() => showHint(idea === null ? 'long_press' : 'shake')}
+        onGo={() => {
+          setIdea(null);
+          router.push(profile ? '/surprise' : '/quiz');
+        }}
+        onClose={() => setIdea(null)}
+      />
     </Screen>
   );
 }
@@ -167,8 +213,26 @@ const styles = StyleSheet.create({
     ...hardShadow(3),
   },
   pressedSmall: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: `1px 1px 0px ${palette.ink}` },
-  tag: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30, color: colors.text, marginTop: 14 },
-  tagAccent: { color: palette.cobalt },
+  badge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: palette.white,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    borderRadius: 14,
+    paddingVertical: 3,
+    paddingLeft: 7,
+    paddingRight: 10,
+    maxWidth: '100%',
+    transform: [{ rotate: '-2deg' }],
+    ...hardShadow(3),
+  },
+  badgeEmoji: { fontSize: 17 },
+  badgeName: { fontFamily: fonts.display, fontSize: 17, lineHeight: 21, color: colors.text, flexShrink: 1 },
+  retake: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  retakeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text, textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   chip: {
     flexDirection: 'row',

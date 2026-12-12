@@ -9,6 +9,15 @@ import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricin
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
 import {
+  TEXT_COLORS,
+  TEXT_HEX,
+  isReadable,
+  resolveTextColor,
+  storedTextColor,
+  type TextColor,
+  type TextColorChoice,
+} from '../../supabase/functions/_shared/textColor.ts';
+import {
   emptyRecipient,
   RecipientForm,
   recipientPayload,
@@ -76,6 +85,9 @@ export default function CustomScreen() {
   const [text, setText] = useState(remembered?.text ?? '');
   const [subtitle, setSubtitle] = useState(remembered?.subtitle ?? '');
   const [garment, setGarment] = useState<GarmentColor>(remembered?.garment ?? 'black');
+  const [textColor, setTextColor] = useState<TextColorChoice>(remembered?.textColor ?? 'auto');
+  const [inkNotice, setInkNotice] = useState<string | null>(null);
+  const ink = resolveTextColor(garment, textColor);
   const [imageUri, setImageUri] = useState<string | null>(remembered?.imageUri ?? null);
   const [kind, setKind] = useState<'png' | 'jpeg' | 'svg' | 'template'>(remembered?.kind ?? 'template');
   const [width, setWidth] = useState<number | undefined>(remembered?.width);
@@ -91,7 +103,7 @@ export default function CustomScreen() {
   const [loading, setLoading] = useState(false);
   const clientRequestId = useMemo(() => requestId(), []);
   // A changed design needs a fresh upload, so drop any artwork uploaded for the old one.
-  const designKey = `${kind}|${template}|${text}|${subtitle}|${garment}|${imageUri ?? ''}`;
+  const designKey = `${kind}|${template}|${text}|${subtitle}|${garment}|${ink.hex}|${imageUri ?? ''}`;
   const lastDesignKey = useRef(designKey);
   useEffect(() => {
     if (lastDesignKey.current !== designKey) {
@@ -100,8 +112,8 @@ export default function CustomScreen() {
     }
   }, [designKey]);
   useEffect(() => {
-    draftMemory.setCustom({ step, template, text, subtitle, garment, imageUri, kind, width, height, byteSize, artworkPath, draft });
-  }, [step, template, text, subtitle, garment, imageUri, kind, width, height, byteSize, artworkPath, draft]);
+    draftMemory.setCustom({ step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft });
+  }, [step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft]);
 
   const shop = shopForCountry(draft.country);
   const currency = shop?.currency ?? 'usd';
@@ -130,9 +142,29 @@ export default function CustomScreen() {
     setText(preset.text);
     setSubtitle(preset.subtitle);
     setGarment(preset.garment);
+    setTextColor('auto');
+    setInkNotice(null);
     setWarning(null);
     setError(null);
     setStep('edit');
+  };
+
+  const chooseInk = (choice: TextColorChoice) => {
+    setTextColor(choice);
+    setInkNotice(null);
+    if (choice !== 'auto') track('custom_text_colour_selected', { colour: choice, garment });
+  };
+
+  /** A new tee colour can make the chosen text colour unreadable: go back to Auto and say why. */
+  const chooseGarment = (color: GarmentColor) => {
+    setGarment(color);
+    const next = resolveTextColor(color, textColor);
+    if (next.fellBack && kind === 'template') {
+      setInkNotice(t('custom.textFellBack', { colour: tDyn('textColour', textColor as TextColor), tee: tDyn('garment', color) }));
+      setTextColor('auto');
+    } else {
+      setInkNotice(null);
+    }
   };
 
   const goBack = () => {
@@ -191,7 +223,8 @@ export default function CustomScreen() {
     let extension: string;
     if (kind === 'template') {
       if (text.trim().length < 1) throw new Error(t('custom.addWords'));
-      const svg = templateSvg({ template, text, subtitle, ink: inkFor(garment) });
+      // Same colour as the live preview: the print file is the only place Gelato reads it from.
+      const svg = templateSvg({ template, text, subtitle, ink: ink.hex });
       bytes = new TextEncoder().encode(svg);
       contentType = 'image/svg+xml';
       extension = 'svg';
@@ -247,6 +280,8 @@ export default function CustomScreen() {
         artworkPath: path,
         customText: text,
         templateId: kind === 'template' ? template : null,
+        // null = Auto. Older servers ignore this field; the colour is already in the print file.
+        textColor: kind === 'template' ? storedTextColor(garment, textColor) : null,
         recipient: recipientPayload(draft),
       });
       draftMemory.clear();
@@ -270,6 +305,7 @@ export default function CustomScreen() {
       color={garment}
       imageUri={kind === 'template' ? null : imageUri}
       text={kind === 'template' ? text || t('custom.yourLine') : undefined}
+      ink={kind === 'template' ? ink.hex : undefined}
       subtitle={template === 'two-line' ? subtitle : undefined}
       small={template === 'chest'}
     />
@@ -318,9 +354,44 @@ export default function CustomScreen() {
             <Text style={styles.label}>{t('custom.teeColour')}</Text>
             <View style={styles.row}>
               {GARMENT_COLORS.map((color) => (
-                <Pressable key={color} accessibilityRole="button" accessibilityLabel={t('custom.colourA11y', { colour: tDyn('garment', color) })} accessibilityState={{ selected: garment === color }} onPress={() => setGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
+                <Pressable key={color} accessibilityRole="button" accessibilityLabel={t('custom.colourA11y', { colour: tDyn('garment', color) })} accessibilityState={{ selected: garment === color }} onPress={() => chooseGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
               ))}
             </View>
+            {kind === 'template' ? (
+              <>
+                <Text style={styles.label}>{t('custom.textColour')}</Text>
+                <View style={styles.row}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('custom.textAutoA11y')}
+                    accessibilityState={{ selected: textColor === 'auto' }}
+                    onPress={() => chooseInk('auto')}
+                    style={[styles.inkSwatch, { backgroundColor: GARMENT_HEX[garment] }, textColor === 'auto' && styles.swatchOn]}
+                  >
+                    <Text style={[styles.inkAuto, { color: resolveTextColor(garment, 'auto').hex }]}>{t('custom.textAuto')}</Text>
+                  </Pressable>
+                  {TEXT_COLORS.map((color) => {
+                    const readable = isReadable(garment, color);
+                    const name = tDyn('textColour', color);
+                    return (
+                      <Pressable
+                        key={color}
+                        accessibilityRole="button"
+                        accessibilityLabel={readable ? t('custom.textColourA11y', { colour: name }) : t('custom.textUnreadableA11y', { colour: name, tee: tDyn('garment', garment) })}
+                        accessibilityState={{ selected: textColor === color, disabled: !readable }}
+                        disabled={!readable}
+                        onPress={() => chooseInk(color)}
+                        style={[styles.inkSwatch, { backgroundColor: GARMENT_HEX[garment] }, textColor === color && styles.swatchOn, !readable && styles.inkOff]}
+                      >
+                        <Text style={[styles.inkAa, { color: TEXT_HEX[color] }]}>Aa</Text>
+                        {!readable ? <View style={styles.inkStrike} pointerEvents="none" /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {inkNotice ? <Text style={styles.warn}>{inkNotice}</Text> : null}
+              </>
+            ) : null}
             {kind === 'template' ? (
               <View style={styles.row}>
                 <Chip label={t('custom.tplBigWord')} selected={template === 'big-word'} onPress={() => setTemplate('big-word')} />
@@ -341,7 +412,7 @@ export default function CustomScreen() {
             <Title>{t('custom.shipTitle')}</Title>
             <View style={styles.card}>
               <Text style={styles.line}>
-                {kind === 'template' ? t('custom.summaryText', { text, colour: tDyn('garment', garment) }) : t('custom.summaryArtwork', { colour: tDyn('garment', garment) })}
+                {kind === 'template' ? (ink.auto ? t('custom.summaryText', { text, colour: tDyn('garment', garment) }) : t('custom.summaryTextInk', { text, ink: tDyn('textColour', ink.color), colour: tDyn('garment', garment) })) : t('custom.summaryArtwork', { colour: tDyn('garment', garment) })}
               </Text>
             </View>
             <RecipientForm value={draft} onChange={setDraft} errors={fieldErrors} requireEmail={!auth.user} />
@@ -384,4 +455,9 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, lineHeight: 19, fontFamily: fonts.body, fontSize: 13 },
   price: { color: colors.price, fontSize: 26, fontFamily: fonts.display, marginTop: 6 },
   hidden: { width: 0, height: 0 },
+  inkSwatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: palette.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  inkAa: { fontFamily: fonts.display, fontSize: 18, lineHeight: 22 },
+  inkAuto: { fontFamily: fonts.bodyBold, fontSize: 11 },
+  inkOff: { opacity: 0.35 },
+  inkStrike: { position: 'absolute', width: 52, height: 3, backgroundColor: palette.ink, transform: [{ rotate: '-45deg' }] },
 });
