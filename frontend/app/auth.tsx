@@ -5,6 +5,8 @@ import { ErrorText, Field, PrimaryButton, Subtitle, Title } from '../src/compone
 import { saveProfile } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { useStore } from '../src/store/useStore';
+import { useI18n } from '../src/i18n';
+import { authMessage } from '../src/i18n/errors';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker } from '../src/theme';
 
@@ -12,6 +14,7 @@ export default function AuthScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ next?: string }>();
   const auth = useAuth();
+  const { t } = useI18n();
   const profile = useStore((state) => state.profile);
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-up');
   const [name, setName] = useState('');
@@ -26,7 +29,7 @@ export default function AuthScreen() {
       try {
         await saveProfile(profile);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Signed in, but the profile did not save.');
+        setError(err instanceof Error ? authMessage(err.message) : t('auth.profileNotSaved'));
         return;
       }
     }
@@ -42,14 +45,14 @@ export default function AuthScreen() {
       if (mode === 'sign-up' && auth.isGuest) {
         // Keep the guest session, so orders placed as a guest stay in this account's history.
         await auth.upgradeGuest(email, password, name);
-        setNotice('Check your email to confirm the account. Your guest orders stay with it.');
+        setNotice(t('auth.confirmGuest'));
         setMode('sign-in');
         return;
       }
       if (mode === 'sign-up') {
         const result = await auth.signUp(email, password, name);
         if (result === 'confirm') {
-          setNotice('Check your email to confirm the account, then sign in. Your quiz answers stay on this device.');
+          setNotice(t('auth.confirmNew'));
           setMode('sign-in');
           return;
         }
@@ -58,7 +61,7 @@ export default function AuthScreen() {
       }
       await goNext();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign you in.');
+      setError(err instanceof Error ? authMessage(err.message) : t('auth.failed'));
     } finally {
       setLoading(false);
     }
@@ -68,37 +71,37 @@ export default function AuthScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>Back</Text>
+          <Text style={styles.back}>{t('common.back')}</Text>
         </Pressable>
-        <Title>{mode === 'sign-up' ? (auth.isGuest ? 'Keep your orders' : 'Save your profile') : 'Welcome back'}</Title>
+        <Title>{mode === 'sign-up' ? (auth.isGuest ? t('auth.titleKeep') : t('auth.titleSave')) : t('auth.titleWelcome')}</Title>
         <Subtitle>
           {auth.configured
-            ? 'Email or Google. No subscription.'
-            : 'Demo mode on this build: email creates a local account so you can walk through checkout. Connect Supabase to keep it.'}
+            ? t('auth.sub')
+            : t('auth.subDemo')}
         </Subtitle>
-        {mode === 'sign-up' ? <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" /> : null}
-        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+        {mode === 'sign-up' ? <Field label={t('auth.name')} value={name} onChangeText={setName} autoCapitalize="words" /> : null}
+        <Field label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <Field label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry />
         <ErrorText>{error}</ErrorText>
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        <PrimaryButton label={mode === 'sign-up' ? 'Create account' : 'Sign in'} onPress={() => void submit()} loading={loading} />
+        <PrimaryButton label={mode === 'sign-up' ? t('auth.create') : t('auth.signIn')} onPress={() => void submit()} loading={loading} />
         <PrimaryButton
-          label="Continue with Google"
+          label={t('auth.google')}
           secondary
           onPress={() => {
             setError(null);
             void auth.signInWithGoogle().then(() => goNext()).catch((err: unknown) => {
-              setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+              setError(err instanceof Error ? authMessage(err.message) : t('common.googleFailed'));
             });
           }}
         />
         {auth.isGuest ? (
           <Text style={styles.notice}>
-            Orders you placed as a guest stay with this account if you create it with email. Google sign-in starts a separate account, so guest orders would stay on this device only.
+            {t('auth.guestNote')}
           </Text>
         ) : null}
         <Pressable onPress={() => setMode(mode === 'sign-up' ? 'sign-in' : 'sign-up')}>
-          <Text style={styles.switch}>{mode === 'sign-up' ? 'I already have an account' : 'Need an account?'}</Text>
+          <Text style={styles.switch}>{mode === 'sign-up' ? t('auth.haveAccount') : t('auth.needAccount')}</Text>
         </Pressable>
       </ScrollView>
     </Screen>

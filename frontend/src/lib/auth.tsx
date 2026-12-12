@@ -6,6 +6,8 @@ import { demoSignOut, demoSignUp, demoUser, type DemoUser } from './demo';
 import { deleteAccount as deleteAccountApi } from './api';
 import { supabase } from './supabase';
 import { identifyUser, track } from './analytics';
+import { t } from '../i18n';
+import { authMessage } from '../i18n/errors';
 
 type AuthUser = { id: string; email: string | null; name: string | null };
 
@@ -115,10 +117,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { id: anon.user.id, guest: true };
     },
     upgradeGuest: async (email, password, name) => {
-      if (!supabase) throw new Error('Supabase is not configured.');
-      if (password.length < 8) throw new Error('Use at least 8 characters.');
+      if (!supabase) throw new Error(t('err.notConfigured'));
+      if (password.length < 8) throw new Error(t('err.passwordShort'));
       const { error } = await supabase.auth.updateUser({ email: email.trim(), password, data: { name } });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(authMessage(error.message));
       track('guest_upgraded', { method: 'email' });
       return 'confirm';
     },
@@ -129,11 +131,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(authMessage(error.message));
       track('sign_in', { method: 'email' });
     },
     signUp: async (email, password, name) => {
-      if (password.length < 8) throw new Error('Use at least 8 characters.');
+      if (password.length < 8) throw new Error(t('err.passwordShort'));
       if (!supabase) {
         const demo = await demoSignUp(email, name || email.split('@')[0] || 'Guest');
         setUser(fromDemo(demo));
@@ -144,14 +146,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         options: { data: { name } },
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(authMessage(error.message));
       if (data.session) track('sign_in', { method: 'email_signup' });
       return data.session ? 'session' : 'confirm';
     },
     signInWithGoogle: async () => {
-      if (!supabase) throw new Error('Add the Supabase URL and anon key before using Google.');
+      if (!supabase) throw new Error(t('err.googleNotConfigured'));
       if (!googleWebClientId && Platform.OS !== 'web') {
-        throw new Error('Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID. The Android OAuth clients only need to exist in Google Cloud.');
+        throw new Error(t('err.googleClientId'));
       }
       if (Platform.OS === 'web') {
         const redirect = typeof window !== 'undefined' ? window.location.origin : undefined;
@@ -159,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           provider: 'google',
           options: { redirectTo: redirect },
         });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(authMessage(error.message));
         return;
       }
       const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
@@ -167,9 +169,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
       const result = await GoogleSignin.signIn();
       const idToken = result.data?.idToken;
-      if (!idToken) throw new Error('Google did not return an ID token. Check the web client ID and both SHA-1 fingerprints.');
+      if (!idToken) throw new Error(t('err.googleNoToken'));
       const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(authMessage(error.message));
       track('sign_in', { method: 'google' });
     },
     signOut: async () => {
@@ -179,7 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const { error } = await supabase.auth.signOut();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(authMessage(error.message));
     },
     deleteAccount: async () => {
       await deleteAccountApi();

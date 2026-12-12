@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ErrorText, PrimaryButton } from './ui';
 import { useAuth } from '../lib/auth';
+import { useI18n } from '../i18n';
 import { track } from '../lib/analytics';
 import { colors, fonts, palette, sticker } from '../theme';
 
@@ -11,18 +12,19 @@ import { colors, fonts, palette, sticker } from '../theme';
  */
 export function GuestCheckout({ mode }: { mode: 'surprise' | 'custom' }) {
   const auth = useAuth();
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (auth.user) return null;
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>No account needed</Text>
+      <Text style={styles.title}>{t('checkout.guestTitle')}</Text>
       <Text style={styles.copy}>
-        You are checking out as a guest. Stripe asks for your card on the next screen. Want your orders saved? Sign in with Google first.
+        {t('checkout.guestCopy')}
       </Text>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton
-        label="Continue with Google"
+        label={t('checkout.guestGoogle')}
         secondary
         loading={busy}
         onPress={() => {
@@ -31,7 +33,7 @@ export function GuestCheckout({ mode }: { mode: 'surprise' | 'custom' }) {
           track('checkout_google_tapped', { mode });
           void auth
             .signInWithGoogle()
-            .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Google sign-in failed.'))
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : t('common.googleFailed')))
             .finally(() => setBusy(false));
         }}
       />

@@ -13,6 +13,7 @@ import {
 } from '../../supabase/functions/_shared/quiz.ts';
 import { Chip, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { track } from '../src/lib/analytics';
+import { tDyn, useI18n } from '../src/i18n';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { TeeArt } from '../src/components/TeeArt';
@@ -62,6 +63,7 @@ export default function QuizScreen() {
   const setAnswers = useStore((state) => state.setAnswers);
   const finishQuiz = useStore((state) => state.finishQuiz);
   const markQuizSeen = useStore((state) => state.markQuizSeen);
+  const { t } = useI18n();
   const [step, setStep] = useState(0);
   const key = STEPS[step];
 
@@ -103,14 +105,14 @@ export default function QuizScreen() {
   return (
     <Screen>
       <View style={styles.top}>
-        <Text style={styles.count}>{step + 1} of {STEPS.length}</Text>
+        <Text style={styles.count}>{t('quiz.count', { n: step + 1, total: STEPS.length })}</Text>
         <Pressable
           onPress={() => {
             void markQuizSeen();
             router.replace('/(tabs)');
           }}
         >
-          <Text style={styles.skip}>Skip</Text>
+          <Text style={styles.skip}>{t('common.skip')}</Text>
         </Pressable>
       </View>
       <View style={styles.progress}>
@@ -121,15 +123,15 @@ export default function QuizScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {key === 'colours' ? (
           <>
-            <Title>Colours you actually wear</Title>
-            <Subtitle>Pick one to three. One tap each, then continue.</Subtitle>
+            <Title>{t('quiz.colours.title')}</Title>
+            <Subtitle>{t('quiz.colours.sub')}</Subtitle>
             <View style={styles.chips}>
               {COLOUR_OPTIONS.map((option) => {
                 const selected = answers.colours?.includes(option.id) ?? false;
                 return (
                   <Chip
                     key={option.id}
-                    label={option.label}
+                    label={tDyn('quiz.colour', option.id)}
                     swatch={QUIZ_HEX[option.id]}
                     selected={selected}
                     onPress={() => {
@@ -146,13 +148,13 @@ export default function QuizScreen() {
         ) : null}
         {key === 'vibe' ? (
           <>
-            <Title>What should it feel like?</Title>
-            <Subtitle>One tap.</Subtitle>
+            <Title>{t('quiz.vibe.title')}</Title>
+            <Subtitle>{t('quiz.vibe.sub')}</Subtitle>
             <View style={styles.stack}>
               {VIBE_OPTIONS.map((option) => (
                 <Pressable accessibilityRole="button" key={option.id} style={[styles.choice, answers.vibe === option.id && styles.choiceOn]} onPress={() => choose({ vibe: option.id })}>
-                  <Text style={styles.choiceTitle}>{option.label}</Text>
-                  <Text style={styles.choiceHint}>{option.hint}</Text>
+                  <Text style={styles.choiceTitle}>{tDyn('quiz.vibe', option.id)}</Text>
+                  <Text style={styles.choiceHint}>{tDyn('quiz.vibe', `${option.id}.hint`)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -160,40 +162,40 @@ export default function QuizScreen() {
         ) : null}
         {key === 'avoid' ? (
           <>
-            <Title>Anything to leave out?</Title>
+            <Title>{t('quiz.avoid.title')}</Title>
             <View style={styles.chips}>
               {AVOID_OPTIONS.map((option) => (
-                <Chip key={option.id} label={option.label} selected={answers.avoid === option.id} onPress={() => choose({ avoid: option.id })} />
+                <Chip key={option.id} label={tDyn('quiz.avoid', option.id)} selected={answers.avoid === option.id} onPress={() => choose({ avoid: option.id })} />
               ))}
             </View>
           </>
         ) : null}
         {key === 'occasion' ? (
           <>
-            <Title>{"What's it for?"}</Title>
+            <Title>{t('quiz.occasion.title')}</Title>
             <View style={styles.chips}>
               {OCCASION_OPTIONS.map((option) => (
-                <Chip key={option.id} label={option.label} selected={answers.occasion === option.id} onPress={() => choose({ occasion: option.id })} />
+                <Chip key={option.id} label={tDyn('quiz.occasion', option.id)} selected={answers.occasion === option.id} onPress={() => choose({ occasion: option.id })} />
               ))}
             </View>
           </>
         ) : null}
         {key === 'boldness' ? (
           <>
-            <Title>How loud?</Title>
+            <Title>{t('quiz.boldness.title')}</Title>
             <View style={styles.chips}>
               {BOLDNESS_OPTIONS.map((option) => (
-                <Chip key={option.id} label={option.label} selected={answers.boldness === option.id} onPress={() => choose({ boldness: option.id })} />
+                <Chip key={option.id} label={tDyn('quiz.boldness', option.id)} selected={answers.boldness === option.id} onPress={() => choose({ boldness: option.id })} />
               ))}
             </View>
           </>
         ) : null}
         {key === 'fit' ? (
           <>
-            <Title>How should it fit?</Title>
+            <Title>{t('quiz.fit.title')}</Title>
             <View style={styles.chips}>
               {FIT_OPTIONS.map((option) => (
-                <Chip key={option.id} label={option.label} selected={answers.fit === option.id} onPress={() => choose({ fit: option.id })} />
+                <Chip key={option.id} label={tDyn('quiz.fit', option.id)} selected={answers.fit === option.id} onPress={() => choose({ fit: option.id })} />
               ))}
             </View>
           </>
@@ -202,11 +204,11 @@ export default function QuizScreen() {
       </ScrollView>
       {key === 'colours' ? (
         <View style={styles.footer}>
-          <PrimaryButton label="Continue" onPress={advance} disabled={!answers.colours?.length} />
+          <PrimaryButton label={t('common.continue')} onPress={advance} disabled={!answers.colours?.length} />
         </View>
       ) : step > 0 ? (
         <Pressable onPress={() => setStep(step - 1)} style={styles.back}>
-          <Text style={styles.skip}>Back</Text>
+          <Text style={styles.skip}>{t('common.back')}</Text>
         </Pressable>
       ) : null}
     </Screen>

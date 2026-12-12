@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { formatMoney } from '../../../supabase/functions/_shared/pricing.ts';
 import type { PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import { getOrder } from '../../src/lib/api';
 import { useAuth } from '../../src/lib/auth';
 import { STATUS_FLOW, statusLabel } from '../../src/lib/status';
+import { tDyn, useI18n } from '../../src/i18n';
 import { SealedTee, TeeMockup } from '../../src/components/TeeMockup';
 import { Screen } from '../../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
@@ -14,6 +14,7 @@ import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts'
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const auth = useAuth();
+  const { t, money } = useI18n();
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,9 +24,9 @@ export default function OrderScreen() {
       setOrder(await getOrder(id));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load the order.');
+      setError(err instanceof Error ? err.message : t('order.loadFailed'));
     }
-  }, [id]);
+  }, [id, t]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
@@ -35,14 +36,14 @@ export default function OrderScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.nav}>
-          <Link href="/(tabs)/orders" style={styles.back}>Orders</Link>
-          <Link href="/(tabs)" style={styles.back}>Shop</Link>
+          <Link href="/(tabs)/orders" style={styles.back}>{t('order.orders')}</Link>
+          <Link href="/(tabs)" style={styles.back}>{t('order.shop')}</Link>
         </View>
-        {!order && !error ? <Text style={styles.muted}>Loading…</Text> : null}
+        {!order && !error ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {order ? (
           <>
-            <Text style={styles.title}>{order.sealed ? 'Surprise tee' : 'Custom tee'}</Text>
+            <Text style={styles.title}>{order.sealed ? t('orders.surprise') : t('orders.custom')}</Text>
             <Text style={styles.status}>{statusLabel(order.status)}</Text>
             {order.sealed ? <SealedTee /> : (
               <TeeMockup
@@ -66,23 +67,23 @@ export default function OrderScreen() {
               <Text style={styles.line}>{order.addressLine1}</Text>
               {order.addressLine2 ? <Text style={styles.line}>{order.addressLine2}</Text> : null}
               <Text style={styles.line}>{order.city} {order.postalCode} {order.shipCountry}</Text>
-              <Text style={styles.line}>Size {order.size}{order.garmentColor ? ` · ${order.garmentColor}` : ''}</Text>
-              {order.giftMessage ? <Text style={styles.line}>Gift note: {order.giftMessage}</Text> : null}
-              {order.hidePrice ? <Text style={styles.muted}>The packing note does not include the price.</Text> : null}
-              <Text style={styles.price}>{formatMoney(order.totalCents, order.currency)}</Text>
+              <Text style={styles.line}>{t('order.sizeLine', { size: order.size })}{order.garmentColor ? ` · ${tDyn('garment', order.garmentColor)}` : ''}</Text>
+              {order.giftMessage ? <Text style={styles.line}>{t('order.giftNote', { message: order.giftMessage })}</Text> : null}
+              {order.hidePrice ? <Text style={styles.muted}>{t('order.noPrice')}</Text> : null}
+              <Text style={styles.price}>{money(order.totalCents, order.currency)}</Text>
               {order.provider === 'mock' ? (
-                <Text style={styles.muted}>Sandbox print partner. No garment will be produced until Gelato or Printful keys are set.</Text>
+                <Text style={styles.muted}>{t('order.sandbox')}</Text>
               ) : null}
               {order.providerError ? <Text style={styles.error}>{order.providerError}</Text> : null}
-              {order.trackingNumber ? <Text style={styles.line}>Tracking {order.trackingNumber}</Text> : null}
+              {order.trackingNumber ? <Text style={styles.line}>{t('order.tracking', { number: order.trackingNumber })}</Text> : null}
               {order.trackingUrl ? (
                 <Pressable onPress={() => void Linking.openURL(order.trackingUrl!)}>
-                  <Text style={styles.link}>Track shipment</Text>
+                  <Text style={styles.link}>{t('order.track')}</Text>
                 </Pressable>
               ) : null}
             </View>
             {auth.isGuest ? (
-              <Link href="/auth" style={styles.back}>Create an account to keep this order</Link>
+              <Link href="/auth" style={styles.back}>{t('order.keepAccount')}</Link>
             ) : null}
           </>
         ) : null}

@@ -6,6 +6,7 @@ import { useAuth } from '../../src/lib/auth';
 import { analyticsAvailable, analyticsOptedOut, setAnalyticsOptOut } from '../../src/lib/analytics';
 import { useStore } from '../../src/store/useStore';
 import { currencyFromLocale, useCurrencyStore, useDisplayCurrency } from '../../src/lib/currency';
+import { profileSummary, profileTitle, useI18n, useLanguageStore, type LanguagePreference } from '../../src/i18n';
 import type { Currency } from '../../../supabase/functions/_shared/types.ts';
 import { Screen } from '../../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
@@ -16,12 +17,13 @@ const CURRENCIES: { value: Currency; label: string }[] = [
 ];
 
 function CurrencySwitch() {
+  const { t } = useI18n();
   const current = useDisplayCurrency();
   const chosen = useCurrencyStore((state) => state.chosen);
   const choose = useCurrencyStore((state) => state.choose);
   return (
     <View style={styles.card}>
-      <Text style={styles.kicker}>Currency</Text>
+      <Text style={styles.kicker}>{t('profile.currency')}</Text>
       <View style={styles.segment} accessibilityRole="radiogroup">
         {CURRENCIES.map((option) => {
           const on = current === option.value;
@@ -39,8 +41,42 @@ function CurrencySwitch() {
         })}
       </View>
       <Text style={styles.copy}>
-        {chosen ? 'Used for prices in the app.' : `Picked from your phone's region (${currencyFromLocale().toUpperCase()}).`} At checkout you pay in the currency of the ship-to country: euros in the EU, dollars in the US.
+        {chosen ? t('profile.currencyChosen') : t('profile.currencyAuto', { currency: currencyFromLocale().toUpperCase() })} {t('profile.currencyCheckout')}
       </Text>
+    </View>
+  );
+}
+
+const LANGUAGES: { value: LanguagePreference; label: 'profile.langSystem' | 'profile.langEn' | 'profile.langFr' }[] = [
+  { value: 'system', label: 'profile.langSystem' },
+  { value: 'en', label: 'profile.langEn' },
+  { value: 'fr', label: 'profile.langFr' },
+];
+
+function LanguageSwitch() {
+  const { t } = useI18n();
+  const preference = useLanguageStore((state) => state.preference);
+  const choose = useLanguageStore((state) => state.choose);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.kicker}>{t('profile.language')}</Text>
+      <View style={styles.segment} accessibilityRole="radiogroup">
+        {LANGUAGES.map((option) => {
+          const on = preference === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[styles.segmentItem, on && styles.segmentOn]}
+              onPress={() => void choose(option.value)}
+            >
+              <Text style={styles.segmentText}>{t(option.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.copy}>{preference === 'system' ? t('profile.langSystemHint') : t('profile.langChosenHint')}</Text>
     </View>
   );
 }
@@ -48,6 +84,7 @@ function CurrencySwitch() {
 export default function ProfileScreen() {
   const router = useRouter();
   const auth = useAuth();
+  const { t } = useI18n();
   const profile = useStore((state) => state.profile);
   const resetQuiz = useStore((state) => state.resetQuiz);
   const [confirming, setConfirming] = useState(false);
@@ -57,8 +94,9 @@ export default function ProfileScreen() {
   const [shareUsage, setShareUsage] = useState(!analyticsOptedOut());
 
   const remove = async () => {
-    if (phrase.trim().toUpperCase() !== 'DELETE') {
-      setError('Type DELETE to confirm.');
+    const typed = phrase.trim().toUpperCase();
+    if (typed !== 'DELETE' && typed !== t('profile.deleteWord')) {
+      setError(t('profile.deleteConfirm'));
       return;
     }
     setLoading(true);
@@ -68,7 +106,7 @@ export default function ProfileScreen() {
       await resetQuiz();
       router.replace('/quiz');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete the account.');
+      setError(err instanceof Error ? err.message : t('profile.deleteFailed'));
     } finally {
       setLoading(false);
     }
@@ -77,28 +115,29 @@ export default function ProfileScreen() {
   return (
     <Screen edges={['top']}>
       <ScrollView contentContainerStyle={styles.body}>
-        <Title>Profile</Title>
+        <Title>{t('profile.title')}</Title>
         {auth.user ? (
-          <Subtitle>{auth.user.email ?? 'Signed in'}</Subtitle>
+          <Subtitle>{auth.user.email ?? t('profile.signedIn')}</Subtitle>
         ) : (
-          <Subtitle>Sign in to save a style profile and track an order.</Subtitle>
+          <Subtitle>{t('profile.signInPrompt')}</Subtitle>
         )}
         {profile ? (
           <View style={styles.card}>
-            <Text style={styles.kicker}>Style profile</Text>
-            <Text style={styles.cardTitle}>{profile.title}</Text>
-            <Text style={styles.copy}>{profile.summary}</Text>
+            <Text style={styles.kicker}>{t('profile.styleKicker')}</Text>
+            <Text style={styles.cardTitle}>{profileTitle(profile)}</Text>
+            <Text style={styles.copy}>{profileSummary(profile)}</Text>
           </View>
         ) : (
-          <Text style={styles.copy}>No style profile on this device yet.</Text>
+          <Text style={styles.copy}>{t('profile.noStyle')}</Text>
         )}
-        <PrimaryButton label={profile ? 'Retake the quiz' : 'Take the style quiz'} onPress={() => { void resetQuiz(); router.push('/quiz'); }} />
+        <PrimaryButton label={profile ? t('profile.retake') : t('profile.takeQuiz')} onPress={() => { void resetQuiz(); router.push('/quiz'); }} />
         {auth.user ? (
-          <PrimaryButton label="Sign out" secondary onPress={() => void auth.signOut()} />
+          <PrimaryButton label={t('profile.signOut')} secondary onPress={() => void auth.signOut()} />
         ) : (
-          <PrimaryButton label="Sign in" onPress={() => router.push('/auth')} />
+          <PrimaryButton label={t('profile.signIn')} onPress={() => router.push('/auth')} />
         )}
         <CurrencySwitch />
+        <LanguageSwitch />
         {analyticsAvailable() ? (
           <Pressable
             accessibilityRole="switch"
@@ -109,35 +148,33 @@ export default function ProfileScreen() {
               void setAnalyticsOptOut(!next);
             }}
           >
-            <Text style={styles.link}>{shareUsage ? 'Anonymous usage analytics: on (tap to turn off)' : 'Anonymous usage analytics: off (tap to turn on)'}</Text>
+            <Text style={styles.link}>{shareUsage ? t('profile.analyticsOn') : t('profile.analyticsOff')}</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/privacy')}>
-          <Text style={styles.link}>Privacy</Text>
+          <Text style={styles.link}>{t('profile.privacy')}</Text>
         </Pressable>
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/terms')}>
-          <Text style={styles.link}>Terms</Text>
+          <Text style={styles.link}>{t('profile.terms')}</Text>
         </Pressable>
         <Pressable onPress={() => void Linking.openURL('https://surprisetee.com/delete-account')}>
-          <Text style={styles.link}>Public account deletion page</Text>
+          <Text style={styles.link}>{t('profile.deletionPage')}</Text>
         </Pressable>
         <Pressable onPress={() => void Linking.openURL('mailto:support@surprisetee.com')}>
           <Text style={styles.link}>support@surprisetee.com</Text>
         </Pressable>
         {auth.user ? (
           <View style={styles.danger}>
-            <Text style={styles.cardTitle}>Delete account</Text>
-            <Text style={styles.copy}>
-              This removes your sign-in, style profile, and uploaded artwork. Orders stay for tax and shipping with the name, address, and gift message removed.
-            </Text>
+            <Text style={styles.cardTitle}>{t('profile.deleteTitle')}</Text>
+            <Text style={styles.copy}>{t('profile.deleteCopy')}</Text>
             {confirming ? (
               <>
-                <Field label='Type DELETE' value={phrase} onChangeText={setPhrase} autoCapitalize="characters" />
+                <Field label={t('profile.typeDelete')} value={phrase} onChangeText={setPhrase} autoCapitalize="characters" />
                 <ErrorText>{error}</ErrorText>
-                <PrimaryButton label="Delete my account" onPress={() => void remove()} loading={loading} />
+                <PrimaryButton label={t('profile.deleteMine')} onPress={() => void remove()} loading={loading} />
               </>
             ) : (
-              <PrimaryButton label="Delete account" secondary onPress={() => setConfirming(true)} />
+              <PrimaryButton label={t('profile.deleteTitle')} secondary onPress={() => setConfirming(true)} />
             )}
           </View>
         ) : null}

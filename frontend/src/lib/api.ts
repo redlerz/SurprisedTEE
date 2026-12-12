@@ -9,6 +9,8 @@ import {
   demoSaveProfile,
 } from './demo';
 import { supabase } from './supabase';
+import { t } from '../i18n';
+import { serverMessage } from '../i18n/errors';
 import { PUBLIC_ORDER_COLUMNS, toPublicOrder, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import type { StyleProfile } from '../../../supabase/functions/_shared/types.ts';
 
@@ -50,18 +52,14 @@ async function readErrorBody(context: ResponseLike | undefined): Promise<ErrorPa
 }
 
 async function invoke<T>(name: string, body: unknown): Promise<T> {
-  if (!supabase) throw new Error('Supabase is not configured.');
+  if (!supabase) throw new Error(t('err.notConfigured'));
   const { data, error } = await supabase.functions.invoke(name, { body: body as Record<string, unknown> });
   if (error) {
     const context = (error as { context?: ResponseLike }).context;
     const status = typeof context?.status === 'number' ? context.status : null;
     const payload = await readErrorBody(context);
-    const message =
-      typeof payload?.error === 'string' && payload.error
-        ? payload.error
-        : status
-          ? `The server could not take the order (error ${status}). Please try again.`
-          : 'Could not reach the server. Check your connection and try again.';
+    // Known codes and messages are shown in the app's language; anything else keeps the server's text.
+    const message = serverMessage(payload, status);
     throw new ApiError(message, {
       fn: name,
       status,
@@ -71,7 +69,7 @@ async function invoke<T>(name: string, body: unknown): Promise<T> {
   }
   if (data && typeof data === 'object' && 'error' in data && data.error) {
     const payload = data as ErrorPayload;
-    throw new ApiError(String(payload.error), {
+    throw new ApiError(serverMessage(payload, 200), {
       fn: name,
       status: 200,
       code: typeof payload.code === 'string' ? payload.code : null,
@@ -95,7 +93,7 @@ export async function saveProfile(profile: StyleProfile): Promise<void> {
     return;
   }
   const { data, error: userError } = await supabase.auth.getUser();
-  if (userError || !data.user) throw new Error('Sign in to save your style profile.');
+  if (userError || !data.user) throw new Error(t('err.signInToSaveProfile'));
   const { error } = await supabase.from('style_profiles').upsert({
     user_id: data.user.id,
     colours: profile.colours,
@@ -129,9 +127,9 @@ export async function loadProfile(): Promise<StyleProfile | null> {
 }
 
 export async function uploadArtwork(bytes: Uint8Array, contentType: string, extension: string): Promise<string> {
-  if (!supabase) throw new Error('Supabase is not configured.');
+  if (!supabase) throw new Error(t('err.notConfigured'));
   const { data, error: userError } = await supabase.auth.getUser();
-  if (userError || !data.user) throw new Error('Sign in before uploading artwork.');
+  if (userError || !data.user) throw new Error(t('err.signInToUpload'));
   const path = `${data.user.id}/${requestId()}.${extension}`;
   const { error } = await supabase.storage.from('artwork').upload(path, bytes, { contentType, upsert: false });
   if (error) throw new Error(error.message);
@@ -147,7 +145,7 @@ export async function createOrder(body: unknown): Promise<PublicOrder> {
 export async function startCheckout(orderId: string): Promise<{ mode: 'mock' | 'stripe'; url?: string; order: PublicOrder }> {
   if (!isSupabaseConfigured) {
     const order = (await demoList()).find((item) => item.id === orderId);
-    if (!order) throw new Error('Order not found.');
+    if (!order) throw new Error(t('err.orderNotFound'));
     return { mode: 'mock', order };
   }
   return invoke('create-tee-checkout', { orderId });

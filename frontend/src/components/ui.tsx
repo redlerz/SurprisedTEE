@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { colors, fonts, hardShadow, palette, radii, sticker } from '../theme';
+import { t } from '../i18n';
 
 export function Title({ children }: { children: string }) {
   return <Text style={styles.title}>{children}</Text>;
@@ -92,7 +93,7 @@ export function Field({
       </Text>
       <TextInput
         placeholderTextColor="#8A8475"
-        accessibilityLabel={required ? `${label}, required` : label}
+        accessibilityLabel={required ? t('common.requiredA11y', { label }) : label}
         {...props}
         style={[styles.input, props.multiline && styles.inputMulti, error ? styles.inputError : null, props.style]}
       />

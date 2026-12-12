@@ -4,13 +4,14 @@ import { EU_COUNTRIES, US_COUNTRY, countryName } from '../../../supabase/functio
 import { cmFromFeet, kgFromPounds, recommendSize } from '../../../supabase/functions/_shared/sizing.ts';
 import type { Fit, Occasion, Size } from '../../../supabase/functions/_shared/types.ts';
 import { FITS, OCCASIONS, SIZES } from '../../../supabase/functions/_shared/types.ts';
-import { OCCASION_OPTIONS } from '../../../supabase/functions/_shared/quiz.ts';
 import {
   GIFT_MESSAGE_MAX,
   recipientIssues,
   type RecipientField,
 } from '../../../supabase/functions/_shared/orderModel.ts';
 import { colors, fonts, palette, sticker } from '../theme';
+import { countryLabel, t, tDyn, useI18n, type Key } from '../i18n';
+import { issueMessage } from '../i18n/errors';
 import { Chip, Field, FieldError } from './ui';
 
 export type RecipientDraft = {
@@ -64,14 +65,18 @@ export function validateRecipient(
   draft: RecipientDraft,
   options: { requireEmail?: boolean } = {},
 ): { errors: RecipientErrors; first: { field: string; error: string } | null } {
-  const issues: { field: string; error: string }[] = [...recipientIssues(recipientPayload(draft))];
+  // The shared checks give English text. Show the same issues in the active language, by code.
+  const issues: { field: string; error: string }[] = recipientIssues(recipientPayload(draft)).map((issue) => ({
+    field: issue.field,
+    error: issueMessage(issue.code, draft.forWhom, issue.error),
+  }));
   const errors: RecipientErrors = {};
   // Guests have no account email, so we need one for the receipt and shipping updates.
   const email = draft.email.trim();
   if (options.requireEmail && !EMAIL_PATTERN.test(email)) {
-    issues.unshift({ field: 'email', error: 'Add your email for the receipt and shipping updates.' });
+    issues.unshift({ field: 'email', error: t('err.email_required') });
   } else if (email && !EMAIL_PATTERN.test(email)) {
-    issues.push({ field: 'email', error: 'That email does not look right.' });
+    issues.push({ field: 'email', error: t('err.email_invalid') });
   }
   for (const issue of issues) {
     const key = issue.field as keyof RecipientErrors;
@@ -92,6 +97,7 @@ export function RecipientForm({
   /** Guests have no account email. */
   requireEmail?: boolean;
 }) {
+  const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
   const [countriesOpen, setCountriesOpen] = useState(false);
   const [help, setHelp] = useState(false);
@@ -111,16 +117,23 @@ export function RecipientForm({
       const weightKg = metric ? Number(weight) : kgFromPounds(Number(weight));
       const result = recommendSize({ heightCm, weightKg, fit });
       patch({ size: result.size });
-      setHelpNote(result.note);
+      setHelpNote(
+        t('size.note', {
+          height: Math.round(heightCm),
+          weight: Math.round(weightKg),
+          fit: t(`size.fit.${fit}` as Key),
+        }),
+      );
       setHelpError(null);
     } catch (err) {
-      setHelpError(err instanceof Error ? err.message : 'Check the height and weight.');
+      // recommendSize only throws for numbers outside its range; its message is English.
+      setHelpError(err instanceof Error ? t('size.range') : t('size.check'));
     }
   };
 
   const emailField = (
     <Field
-      label={requireEmail ? 'Your email (receipt and shipping updates)' : 'Email for shipping updates, optional'}
+      label={requireEmail ? t('form.emailRequired') : t('form.emailOptional')}
       required={requireEmail}
       error={errors.email}
       value={value.email}
@@ -134,14 +147,14 @@ export function RecipientForm({
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Chip label="For me" selected={value.forWhom === 'self'} onPress={() => patch({ forWhom: 'self', giftMessage: '' })} />
-        <Chip label="A gift" selected={value.forWhom === 'gift'} onPress={() => patch({ forWhom: 'gift' })} />
+        <Chip label={t('form.forMe')} selected={value.forWhom === 'self'} onPress={() => patch({ forWhom: 'self', giftMessage: '' })} />
+        <Chip label={t('form.gift')} selected={value.forWhom === 'gift'} onPress={() => patch({ forWhom: 'gift' })} />
       </View>
       <Text style={styles.legend}>
-        <Text style={styles.required}>*</Text> Required
+        <Text style={styles.required}>*</Text> {t('form.legend')}
       </Text>
       <Field
-        label={value.forWhom === 'gift' ? 'Recipient name' : 'Your name'}
+        label={value.forWhom === 'gift' ? t('form.recipientName') : t('form.yourName')}
         required
         error={errors.name}
         value={value.name}
@@ -150,11 +163,11 @@ export function RecipientForm({
         autoComplete="name"
       />
       {requireEmail ? emailField : null}
-      <Field label="Street" required error={errors.line1} value={value.line1} onChangeText={(line1) => patch({ line1 })} autoComplete="street-address" />
-      <Field label="Apartment, optional" value={value.line2} onChangeText={(line2) => patch({ line2 })} />
-      <Field label="City" required error={errors.city} value={value.city} onChangeText={(city) => patch({ city })} />
+      <Field label={t('form.street')} required error={errors.line1} value={value.line1} onChangeText={(line1) => patch({ line1 })} autoComplete="street-address" />
+      <Field label={t('form.apartment')} value={value.line2} onChangeText={(line2) => patch({ line2 })} />
+      <Field label={t('form.city')} required error={errors.city} value={value.city} onChangeText={(city) => patch({ city })} />
       <Field
-        label={value.country === 'US' ? 'State' : 'Region, optional'}
+        label={value.country === 'US' ? t('form.state') : t('form.region')}
         required={value.country === 'US'}
         error={errors.regionCode}
         value={value.regionCode}
@@ -163,7 +176,7 @@ export function RecipientForm({
         placeholder={value.country === 'US' ? 'NY' : undefined}
       />
       <Field
-        label="Postal code"
+        label={t('form.postal')}
         required
         error={errors.postalCode}
         value={value.postalCode}
@@ -171,19 +184,19 @@ export function RecipientForm({
         autoComplete="postal-code"
       />
       <Pressable onPress={() => setCountriesOpen((open) => !open)} style={styles.country}>
-        <Text style={styles.countryLabel}>Ship to <Text style={styles.required}>*</Text></Text>
-        <Text style={styles.countryValue}>{countryName(value.country) ?? value.country}</Text>
-        <Text style={styles.countryHint}>We ship to the EU and the United States. Tap to change.</Text>
+        <Text style={styles.countryLabel}>{t('form.shipTo')} <Text style={styles.required}>*</Text></Text>
+        <Text style={styles.countryValue}>{countryLabel(value.country, countryName(value.country))}</Text>
+        <Text style={styles.countryHint}>{t('form.shipHint')}</Text>
       </Pressable>
       <FieldError>{errors.country}</FieldError>
       {countriesOpen ? (
         <View style={styles.row}>
           {countries.map(([code, name]) => (
-            <Chip key={code} label={name} selected={value.country === code} onPress={() => { patch({ country: code }); setCountriesOpen(false); }} />
+            <Chip key={code} label={countryLabel(code, name)} selected={value.country === code} onPress={() => { patch({ country: code }); setCountriesOpen(false); }} />
           ))}
         </View>
       ) : null}
-      <Text style={styles.label}>Size <Text style={styles.required}>*</Text></Text>
+      <Text style={styles.label}>{t('form.size')} <Text style={styles.required}>*</Text></Text>
       <View style={styles.row}>
         {SIZES.map((size) => (
           <Chip key={size} label={size} selected={value.size === size} onPress={() => patch({ size })} />
@@ -192,24 +205,24 @@ export function RecipientForm({
       <FieldError>{errors.size}</FieldError>
       {value.forWhom === 'gift' ? (
         <Field
-          label="Gift message (in the box, no price)"
+          label={t('form.giftMessage')}
           required
           error={errors.giftMessage}
           value={value.giftMessage}
           onChangeText={(giftMessage) => patch({ giftMessage })}
           multiline
           maxLength={GIFT_MESSAGE_MAX}
-          placeholder="Happy birthday! Thought of you."
+          placeholder={t('form.giftPlaceholder')}
         />
       ) : null}
       <Pressable onPress={() => setMoreOpen((open) => !open)} accessibilityRole="button">
-        <Text style={styles.link}>{moreOpen ? 'Hide extra options' : 'Extra options: size help, occasion, need-by date, email'}</Text>
+        <Text style={styles.link}>{moreOpen ? t('form.moreHide') : t('form.moreShow')}</Text>
       </Pressable>
       {moreOpen || errors.needBy || errors.email ? (
         <View style={styles.wrap}>
           {requireEmail ? null : emailField}
       <Pressable onPress={() => setHelp((open) => !open)}>
-        <Text style={styles.link}>{help ? 'Hide size help' : 'Help me pick a size'}</Text>
+        <Text style={styles.link}>{help ? t('form.helpHide') : t('form.helpShow')}</Text>
       </Pressable>
       {help ? (
         <View style={styles.help}>
@@ -217,33 +230,33 @@ export function RecipientForm({
             <Chip label="cm / kg" selected={metric} onPress={() => setMetric(true)} />
             <Chip label="ft / lb" selected={!metric} onPress={() => setMetric(false)} />
           </View>
-          <Field label={metric ? 'Height (cm)' : 'Height (feet)'} value={height} onChangeText={setHeight} keyboardType="decimal-pad" />
-          {metric ? null : <Field label="Inches" value={inches} onChangeText={setInches} keyboardType="decimal-pad" />}
-          <Field label={metric ? 'Weight (kg)' : 'Weight (lb)'} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
+          <Field label={metric ? t('form.heightCm') : t('form.heightFt')} value={height} onChangeText={setHeight} keyboardType="decimal-pad" />
+          {metric ? null : <Field label={t('form.inches')} value={inches} onChangeText={setInches} keyboardType="decimal-pad" />}
+          <Field label={metric ? t('form.weightKg') : t('form.weightLb')} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
           <View style={styles.row}>
             {FITS.map((item) => (
-              <Chip key={item} label={item} selected={fit === item} onPress={() => setFit(item)} />
+              <Chip key={item} label={tDyn('quiz.fit', item)} selected={fit === item} onPress={() => setFit(item)} />
             ))}
           </View>
           <Pressable onPress={applyHelp} style={styles.apply}>
-            <Text style={styles.applyText}>Recommend a size</Text>
+            <Text style={styles.applyText}>{t('form.recommend')}</Text>
           </Pressable>
           {helpNote ? <Text style={styles.note}>{helpNote}</Text> : null}
           {helpError ? <Text style={styles.error}>{helpError}</Text> : null}
         </View>
       ) : null}
-      <Text style={styles.label}>Occasion</Text>
+      <Text style={styles.label}>{t('form.occasion')}</Text>
       <View style={styles.row}>
         {OCCASIONS.map((id) => (
           <Chip
             key={id}
-            label={OCCASION_OPTIONS.find((option) => option.id === id)?.label ?? id}
+            label={tDyn('quiz.occasion', id)}
             selected={value.occasion === id}
             onPress={() => patch({ occasion: id })}
           />
         ))}
       </View>
-      <Field label="Need it by (YYYY-MM-DD), optional" error={errors.needBy} value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
+      <Field label={t('form.needBy')} error={errors.needBy} value={value.needBy} onChangeText={(needBy) => patch({ needBy })} placeholder="2026-12-20" />
         </View>
       ) : null}
     </View>

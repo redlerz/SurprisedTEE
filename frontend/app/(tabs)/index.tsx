@@ -7,6 +7,7 @@ import type { Currency, OrderMode } from '../../../supabase/functions/_shared/ty
 import { useAuth } from '../../src/lib/auth';
 import { track } from '../../src/lib/analytics';
 import { useDisplayCurrency } from '../../src/lib/currency';
+import { profileTitle, useI18n } from '../../src/i18n';
 import { useStore } from '../../src/store/useStore';
 import { Screen } from '../../src/components/Screen';
 import { TeeArt } from '../../src/components/TeeArt';
@@ -15,24 +16,20 @@ import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/the
 import { G, Rect, Text as SvgText } from 'react-native-svg';
 
 function WordsSticker() {
+  const { t } = useI18n();
   return (
     <G rotation={-4} origin="120, 124">
       <Rect x={74} y={92} width={92} height={64} rx={9} fill={palette.sun} stroke={palette.ink} strokeWidth={4} />
       <SvgText x={120} y={119} textAnchor="middle" fontFamily={fonts.display} fontSize={22} fill={palette.ink}>
-        YOUR
+        {t('home.wordsYour')}
       </SvgText>
       <SvgText x={120} y={143} textAnchor="middle" fontFamily={fonts.display} fontSize={22} fill={palette.pink} stroke={palette.ink} strokeWidth={1.2}>
-        WORDS
+        {t('home.wordsWords')}
       </SvgText>
     </G>
   );
 }
 
-/** Whole-unit "from" price, e.g. $39 or €34. */
-function fromPrice(mode: OrderMode, currency: Currency): string {
-  const units = Math.round(teePrice(mode, currency) / 100);
-  return currency === 'eur' ? `€${units}` : `$${units}`;
-}
 
 function Chip({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
   return (
@@ -44,11 +41,12 @@ function Chip({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: st
 }
 
 function PriceRow({ mode, currency }: { mode: OrderMode; currency: Currency }) {
-  const price = fromPrice(mode, currency);
+  const { t, fromPrice } = useI18n();
+  const price = fromPrice(teePrice(mode, currency), currency);
   return (
     <View style={styles.bottom} pointerEvents="none">
-      <View style={styles.price} accessibilityLabel={`From ${price}`}>
-        <Text style={styles.priceFrom}>From</Text>
+      <View style={styles.price} accessibilityLabel={t('home.fromA11y', { price })}>
+        <Text style={styles.priceFrom}>{t('home.from')}</Text>
         <Text style={styles.priceValue}>{price}</Text>
       </View>
       <View style={styles.go}>
@@ -58,10 +56,10 @@ function PriceRow({ mode, currency }: { mode: OrderMode; currency: Currency }) {
   );
 }
 
-const STEPS: { n: string; bg: string; label: string }[] = [
-  { n: '1', bg: palette.pink, label: 'Pick a\nmode' },
-  { n: '2', bg: palette.sun, label: 'See your\nmockup' },
-  { n: '3', bg: palette.mint, label: 'We print\n& ship it' },
+const STEPS: { n: string; bg: string; label: 'home.step1' | 'home.step2' | 'home.step3' }[] = [
+  { n: '1', bg: palette.pink, label: 'home.step1' },
+  { n: '2', bg: palette.sun, label: 'home.step2' },
+  { n: '3', bg: palette.mint, label: 'home.step3' },
 ];
 
 export default function HomeScreen() {
@@ -69,6 +67,7 @@ export default function HomeScreen() {
   const profile = useStore((state) => state.profile);
   const auth = useAuth();
   const currency = useDisplayCurrency();
+  const { t, fromPrice } = useI18n();
 
   return (
     <Screen edges={['top']}>
@@ -77,7 +76,7 @@ export default function HomeScreen() {
           <Wordmark height={38} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Profile"
+            accessibilityLabel={t('home.profileA11y')}
             hitSlop={8}
             style={({ pressed }) => [styles.profileBtn, pressed && styles.pressedSmall]}
             onPress={() => router.push('/profile')}
@@ -86,30 +85,30 @@ export default function HomeScreen() {
           </Pressable>
         </View>
         <Text style={styles.tag} accessibilityRole="header">
-          <Text style={styles.tagAccent}>One tee.</Text> A gift, or yours.
+          <Text style={styles.tagAccent}>{t('home.tagAccent')}</Text>{t('home.tagRest')}
         </Text>
         <View style={styles.chips}>
-          <Chip icon="checkmark" label="Not a subscription" />
-          <Chip icon="globe-outline" label="Ships to EU & US" />
+          <Chip icon="checkmark" label={t('home.chipNoSub')} />
+          <Chip icon="globe-outline" label={t('home.chipShips')} />
         </View>
         {!auth.configured ? (
           <View style={styles.banner}>
             <Text style={styles.bannerText}>
-              Demo mode. Quiz, both ways to order, and sandbox checkout run on this device. Add Supabase keys to save accounts and take Stripe test payments.
+              {t('home.demoBanner')}
             </Text>
           </View>
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Complete surprise. We pick the print. From ${fromPrice('surprise', currency)}`}
+          accessibilityLabel={t('home.surprise.a11y', { price: fromPrice(teePrice('surprise', currency), currency) })}
           style={({ pressed }) => [styles.card, { backgroundColor: palette.mint }, pressed && styles.pressed]}
           onPress={() => { track('mode_selected', { mode: 'surprise' }); router.push(profile ? '/surprise' : '/quiz'); }}
         >
           <View style={styles.cardText}>
-            <Text style={styles.kicker}>Complete surprise</Text>
-            <Text style={styles.cardTitle}>We pick the print</Text>
+            <Text style={styles.kicker}>{t('home.surprise.kicker')}</Text>
+            <Text style={styles.cardTitle}>{t('home.surprise.title')}</Text>
             <Text style={styles.cardCopy} numberOfLines={3}>
-              {profile ? `Your style: ${profile.title}. Your print stays sealed.` : 'Take the 6-tap style quiz. Your print stays sealed.'}
+              {profile ? t('home.surprise.copyProfile', { title: profileTitle(profile) }) : t('home.surprise.copyQuiz')}
             </Text>
           </View>
           <View style={[styles.art, { transform: [{ rotate: '7deg' }] }]} pointerEvents="none">
@@ -119,14 +118,14 @@ export default function HomeScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Custom. Your artwork or a few words. From ${fromPrice('custom', currency)}`}
+          accessibilityLabel={t('home.custom.a11y', { price: fromPrice(teePrice('custom', currency), currency) })}
           style={({ pressed }) => [styles.card, { backgroundColor: palette.lilac }, pressed && styles.pressed]}
           onPress={() => { track('mode_selected', { mode: 'custom' }); router.push('/custom'); }}
         >
           <View style={styles.cardText}>
-            <Text style={styles.kicker}>Custom</Text>
-            <Text style={styles.cardTitle}>Your artwork or a few words</Text>
-            <Text style={styles.cardCopy} numberOfLines={3}>Pick a preset or upload your art. Preview before you pay.</Text>
+            <Text style={styles.kicker}>{t('home.custom.kicker')}</Text>
+            <Text style={styles.cardTitle}>{t('home.custom.title')}</Text>
+            <Text style={styles.cardCopy} numberOfLines={3}>{t('home.custom.copy')}</Text>
           </View>
           <View style={[styles.art, { transform: [{ rotate: '-6deg' }] }]} pointerEvents="none">
             <TeeArt size={164} fill={palette.white}>
@@ -135,7 +134,7 @@ export default function HomeScreen() {
           </View>
           <PriceRow mode="custom" currency={currency} />
         </Pressable>
-        <View style={styles.how} accessibilityLabel="How it works: pick a mode, see your mockup, we print and ship it.">
+        <View style={styles.how} accessibilityLabel={t('home.how.a11y')}>
           {STEPS.map((step, i) => (
             <React.Fragment key={step.n}>
               {i > 0 ? <Ionicons name="chevron-forward" size={14} color={palette.ink} style={styles.sep} /> : null}
@@ -143,7 +142,7 @@ export default function HomeScreen() {
                 <View style={[styles.num, { backgroundColor: step.bg }]}>
                   <Text style={styles.numText}>{step.n}</Text>
                 </View>
-                <Text style={styles.stepText}>{step.label}</Text>
+                <Text style={styles.stepText}>{t(step.label)}</Text>
               </View>
             </React.Fragment>
           ))}

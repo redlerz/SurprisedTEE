@@ -5,6 +5,7 @@ import { ErrorText, PrimaryButton, Subtitle, Title } from '../src/components/ui'
 import { saveProfile } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { track } from '../src/lib/analytics';
+import { profileSummary, profileTitle, useI18n } from '../src/i18n';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { TeeArt } from '../src/components/TeeArt';
@@ -14,6 +15,7 @@ export default function RevealScreen() {
   const router = useRouter();
   const profile = useStore((state) => state.profile);
   const auth = useAuth();
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -27,8 +29,8 @@ export default function RevealScreen() {
     return (
       <Screen>
         <View style={styles.body}>
-          <Title>No profile yet</Title>
-          <PrimaryButton label="Take the quiz" onPress={() => router.replace('/quiz')} />
+          <Title>{t('reveal.none')}</Title>
+          <PrimaryButton label={t('common.takeQuiz')} onPress={() => router.replace('/quiz')} />
         </View>
       </Screen>
     );
@@ -47,7 +49,7 @@ export default function RevealScreen() {
       await saveProfile(profile);
       router.replace('/surprise');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the profile.');
+      setError(err instanceof Error ? err.message : t('reveal.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -62,7 +64,7 @@ export default function RevealScreen() {
       await saveProfile(profile);
       router.replace('/surprise');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(err instanceof Error ? err.message : t('common.googleFailed'));
     } finally {
       setSaving(false);
     }
@@ -74,24 +76,24 @@ export default function RevealScreen() {
         <View style={styles.art} pointerEvents="none">
           <TeeArt size={190} face />
         </View>
-        <Text style={styles.kicker}>Your style profile</Text>
-        <Title>{profile.title}</Title>
-        <Subtitle>{profile.summary}</Subtitle>
+        <Text style={styles.kicker}>{t('reveal.kicker')}</Text>
+        <Title>{profileTitle(profile)}</Title>
+        <Subtitle>{profileSummary(profile)}</Subtitle>
         <View style={styles.card}>
           <Text style={styles.cardText}>
-            A surprise tee is matched to this profile. The print stays sealed. No account needed to order, and you can retake the quiz any time.
+            {t('reveal.card')}
           </Text>
         </View>
         <ErrorText>{error}</ErrorText>
         <PrimaryButton
-          label={auth.user ? 'Save and order a surprise' : 'Order my surprise tee'}
+          label={auth.user ? t('reveal.saveOrder') : t('reveal.orderGuest')}
           onPress={() => void order()}
           loading={saving}
         />
         {auth.user ? null : (
-          <PrimaryButton label="Sign in with Google to save it" secondary onPress={() => void google()} loading={saving} />
+          <PrimaryButton label={t('reveal.google')} secondary onPress={() => void google()} loading={saving} />
         )}
-        <PrimaryButton label="Browse without ordering" secondary onPress={() => { track('reveal_continue', { action: 'browse' }); router.replace('/(tabs)'); }} />
+        <PrimaryButton label={t('reveal.browse')} secondary onPress={() => { track('reveal_continue', { action: 'browse' }); router.replace('/(tabs)'); }} />
       </ScrollView>
     </Screen>
   );

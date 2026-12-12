@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-nat
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
 import { GARMENT_HEX, colors, fonts, inkFor, palette, sticker } from '../theme';
 import { CHEST, TEE_VIEWBOX, TeeArt } from './TeeArt';
+import { useI18n } from '../i18n';
 
 /** Live mockup: the drawn tee in the chosen colour with the artwork or words on the chest. */
 export function TeeMockup({
@@ -68,15 +69,14 @@ export function TeeMockup({
 
 /** Surprise orders: the surprised-face tee, sealed. */
 export function SealedTee() {
+  const { t } = useI18n();
   return (
     <View style={styles.sealed}>
       <View style={styles.sealArt}>
         <TeeArt size={200} fill={palette.pink} face />
       </View>
-      <Text style={styles.sealedTitle}>Mystery locked in</Text>
-      <Text style={styles.sealedCopy}>
-        A print from the catalog was matched to your style profile. It stays sealed until the package arrives.
-      </Text>
+      <Text style={styles.sealedTitle}>{t('order.sealedTitle')}</Text>
+      <Text style={styles.sealedCopy}>{t('order.sealedCopy')}</Text>
     </View>
   );
 }

@@ -4,8 +4,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { getLocales } from 'expo-localization';
 import { useRouter } from 'expo-router';
-import { templateSvg, validateArtwork, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
-import { FLAT_SHIPPING, formatMoney, teePrice } from '../../supabase/functions/_shared/pricing.ts';
+import { templateSvg, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
+import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
 import {
@@ -24,20 +24,32 @@ import { isSupabaseConfigured, requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
 import { track } from '../src/lib/analytics';
+import { tDyn, useI18n } from '../src/i18n';
+import { checkArtwork } from '../src/i18n/errors';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type, GARMENT_HEX, inkFor } from '../src/theme';
 
 type Step = 'source' | 'edit' | 'checkout';
 
 /** Starting points: a tap fills the words, layout and tee colour, so the mockup is one tap away. */
-const PRESETS: { id: string; label: string; template: TemplateId; text: string; subtitle: string; garment: GarmentColor }[] = [
-  { id: 'good-vibes', label: 'Good vibes', template: 'big-word', text: 'GOOD VIBES', subtitle: '', garment: 'black' },
-  { id: 'not-today', label: 'Not today', template: 'big-word', text: 'NOT TODAY', subtitle: '', garment: 'white' },
-  { id: 'birthday', label: 'Birthday', template: 'two-line', text: 'HAPPY BIRTHDAY', subtitle: 'make it a good one', garment: 'navy' },
-  { id: 'best-friend', label: 'Best friend', template: 'two-line', text: 'BEST FRIEND', subtitle: 'no refunds', garment: 'sand' },
-  { id: 'chest-note', label: 'Small chest print', template: 'chest', text: 'MADE FOR YOU', subtitle: '', garment: 'forest' },
-  { id: 'own-words', label: 'Write my own', template: 'big-word', text: '', subtitle: '', garment: 'pink' },
+const PRESET_LAYOUTS: { id: string; template: TemplateId; garment: GarmentColor }[] = [
+  { id: 'good-vibes', template: 'big-word', garment: 'black' },
+  { id: 'not-today', template: 'big-word', garment: 'white' },
+  { id: 'birthday', template: 'two-line', garment: 'navy' },
+  { id: 'best-friend', template: 'two-line', garment: 'sand' },
+  { id: 'chest-note', template: 'chest', garment: 'forest' },
+  { id: 'own-words', template: 'big-word', garment: 'pink' },
 ];
+
+/** Presets in the active language: the printed words are translated too. */
+function presets() {
+  return PRESET_LAYOUTS.map((layout) => ({
+    ...layout,
+    label: tDyn('preset', `${layout.id}.label`),
+    text: tDyn('preset', `${layout.id}.text`),
+    subtitle: tDyn('preset', `${layout.id}.sub`),
+  }));
+}
 
 // Older drafts used a separate address step and review step. Both are now one checkout step.
 function rememberedStep(step: string | undefined): Step {
@@ -54,6 +66,8 @@ async function readUri(uri: string): Promise<Uint8Array> {
 export default function CustomScreen() {
   const router = useRouter();
   const auth = useAuth();
+  const { t, money } = useI18n();
+  const PRESETS = presets();
   const region = getLocales()[0]?.regionCode ?? 'US';
   const initialCountry = shopForCountry(region)?.region === 'EU' ? region.toUpperCase() : 'US';
   const remembered = draftMemory.custom();
@@ -133,7 +147,7 @@ export default function CustomScreen() {
     if (Platform.OS === 'ios') {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setError('Photo access is needed to upload artwork.');
+        setError(t('custom.photoAccess'));
         return;
       }
     }
@@ -147,7 +161,7 @@ export default function CustomScreen() {
     setHeight(asset.height);
     setByteSize(asset.fileSize ?? 1);
     setTemplate('big-word');
-    const check = validateArtwork({ kind: nextKind, width: asset.width, height: asset.height, byteSize: asset.fileSize ?? 1 });
+    const check = checkArtwork({ kind: nextKind, width: asset.width, height: asset.height, byteSize: asset.fileSize ?? 1 });
     setWarning(check.warnings[0] ?? null);
     setError(check.ok ? null : check.errors[0]);
     setStep('edit');
@@ -159,13 +173,13 @@ export default function CustomScreen() {
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     if (!asset.name.toLowerCase().endsWith('.svg') && asset.mimeType !== 'image/svg+xml') {
-      setError('Upload an SVG or a PNG.');
+      setError(t('custom.svgOrPng'));
       return;
     }
     setKind('svg');
     setImageUri(asset.uri);
     setByteSize(asset.size ?? 1);
-    const check = validateArtwork({ kind: 'svg', byteSize: asset.size ?? 1 });
+    const check = checkArtwork({ kind: 'svg', byteSize: asset.size ?? 1 });
     setError(check.ok ? null : check.errors[0]);
     setWarning(null);
     setStep('edit');
@@ -176,16 +190,16 @@ export default function CustomScreen() {
     let contentType: string;
     let extension: string;
     if (kind === 'template') {
-      if (text.trim().length < 1) throw new Error('Add the words for the tee.');
+      if (text.trim().length < 1) throw new Error(t('custom.addWords'));
       const svg = templateSvg({ template, text, subtitle, ink: inkFor(garment) });
       bytes = new TextEncoder().encode(svg);
       contentType = 'image/svg+xml';
       extension = 'svg';
-      const check = validateArtwork({ kind: 'template', byteSize: bytes.byteLength });
+      const check = checkArtwork({ kind: 'template', byteSize: bytes.byteLength });
       if (!check.ok) throw new Error(check.errors[0]);
     } else {
-      if (!imageUri) throw new Error('Choose a file.');
-      const check = validateArtwork({ kind, width, height, byteSize: byteSize || 1 });
+      if (!imageUri) throw new Error(t('custom.chooseFile'));
+      const check = checkArtwork({ kind, width, height, byteSize: byteSize || 1 });
       if (!check.ok) throw new Error(check.errors[0]);
       bytes = await readUri(imageUri);
       contentType = kind === 'svg' ? 'image/svg+xml' : kind === 'jpeg' ? 'image/jpeg' : 'image/png';
@@ -197,7 +211,7 @@ export default function CustomScreen() {
 
   const toCheckout = () => {
     if (kind === 'template' && text.trim().length < 1) {
-      setError('Add the words for the tee.');
+      setError(t('custom.addWords'));
       return;
     }
     if (error) return;
@@ -208,7 +222,7 @@ export default function CustomScreen() {
   const pay = async () => {
     if (validation.first) {
       setShowErrors(true);
-      setError(`Check the highlighted fields. ${validation.first.error}`);
+      setError(t('checkout.checkFields', { detail: validation.first.error }));
       return;
     }
     setLoading(true);
@@ -245,7 +259,7 @@ export default function CustomScreen() {
         const failure = failureReason(err);
         track('checkout_failed', { ...failure, mode: 'custom', is_gift: draft.forWhom === 'gift' });
       }
-      setError(err instanceof Error && err.message ? err.message : 'Could not place the order. Please try again.');
+      setError(err instanceof Error && err.message ? err.message : t('checkout.placeFailed'));
     } finally {
       setLoading(false);
     }
@@ -255,7 +269,7 @@ export default function CustomScreen() {
     <TeeMockup
       color={garment}
       imageUri={kind === 'template' ? null : imageUri}
-      text={kind === 'template' ? text || 'Your line' : undefined}
+      text={kind === 'template' ? text || t('custom.yourLine') : undefined}
       subtitle={template === 'two-line' ? subtitle : undefined}
       small={template === 'chest'}
     />
@@ -264,84 +278,84 @@ export default function CustomScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.back} onPress={goBack}>Back</Text>
+        <Text style={styles.back} onPress={goBack}>{t('common.back')}</Text>
         {step === 'source' ? (
           <>
-            <Title>Pick a tee</Title>
-            <Subtitle>Tap a style. Next you can change the words and the colour. Nothing is generated by AI.</Subtitle>
+            <Title>{t('custom.pickTitle')}</Title>
+            <Subtitle>{t('custom.pickSub')}</Subtitle>
             <View style={styles.grid}>
               {PRESETS.map((preset) => (
                 <Pressable
                   key={preset.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${preset.label} tee`}
+                  accessibilityLabel={t('custom.teeA11y', { label: preset.label })}
                   onPress={() => pickPreset(preset.id)}
                   style={({ pressed }) => [styles.tile, { backgroundColor: GARMENT_HEX[preset.garment] }, pressed && styles.tilePressed]}
                 >
                   <Text style={[styles.tileText, { color: inkFor(preset.garment) }]} numberOfLines={2}>
-                    {preset.text || 'YOUR WORDS'}
+                    {preset.text || t('custom.yourWords')}
                   </Text>
                   <Text style={[styles.tileLabel, { color: inkFor(preset.garment) }]}>{preset.label}</Text>
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.label}>Or use your own artwork</Text>
-            <PrimaryButton label="Upload a PNG or JPEG" secondary onPress={() => void pickImage()} />
-            <PrimaryButton label="Upload an SVG" secondary onPress={() => void pickSvg()} />
+            <Text style={styles.label}>{t('custom.ownArtwork')}</Text>
+            <PrimaryButton label={t('custom.uploadImage')} secondary onPress={() => void pickImage()} />
+            <PrimaryButton label={t('custom.uploadSvg')} secondary onPress={() => void pickSvg()} />
           </>
         ) : null}
         {step === 'edit' ? (
           <>
-            <Title>Your tee</Title>
+            <Title>{t('custom.editTitle')}</Title>
             {mockup}
             {kind === 'template' ? (
               <>
-                <Field label="Words" value={text} onChangeText={setText} maxLength={40} placeholder="Type your words" />
-                {template === 'two-line' ? <Field label="Second line" value={subtitle} onChangeText={setSubtitle} maxLength={48} /> : null}
+                <Field label={t('custom.words')} value={text} onChangeText={setText} maxLength={40} placeholder={t('custom.wordsPlaceholder')} />
+                {template === 'two-line' ? <Field label={t('custom.secondLine')} value={subtitle} onChangeText={setSubtitle} maxLength={48} /> : null}
               </>
             ) : null}
             {imageUri && kind !== 'template' ? <Image source={{ uri: imageUri }} style={styles.hidden} /> : null}
-            <Text style={styles.label}>Tee colour</Text>
+            <Text style={styles.label}>{t('custom.teeColour')}</Text>
             <View style={styles.row}>
               {GARMENT_COLORS.map((color) => (
-                <Pressable key={color} accessibilityRole="button" accessibilityLabel={`${color} tee`} accessibilityState={{ selected: garment === color }} onPress={() => setGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
+                <Pressable key={color} accessibilityRole="button" accessibilityLabel={t('custom.colourA11y', { colour: tDyn('garment', color) })} accessibilityState={{ selected: garment === color }} onPress={() => setGarment(color)} style={[styles.swatch, { backgroundColor: GARMENT_HEX[color] }, garment === color && styles.swatchOn]} />
               ))}
             </View>
             {kind === 'template' ? (
               <View style={styles.row}>
-                <Chip label="Big word" selected={template === 'big-word'} onPress={() => setTemplate('big-word')} />
-                <Chip label="Two lines" selected={template === 'two-line'} onPress={() => setTemplate('two-line')} />
-                <Chip label="Chest" selected={template === 'chest'} onPress={() => setTemplate('chest')} />
+                <Chip label={t('custom.tplBigWord')} selected={template === 'big-word'} onPress={() => setTemplate('big-word')} />
+                <Chip label={t('custom.tplTwoLine')} selected={template === 'two-line'} onPress={() => setTemplate('two-line')} />
+                <Chip label={t('custom.tplChest')} selected={template === 'chest'} onPress={() => setTemplate('chest')} />
               </View>
             ) : null}
             {warning ? <Text style={styles.warn}>{warning}</Text> : null}
             <ErrorText>{error}</ErrorText>
             <Text style={styles.hint}>
-              {formatMoney(teePrice('custom', currency), currency)} + shipping {formatMoney(FLAT_SHIPPING[currency], currency)}. You see the mockup before you pay.
+              {t('custom.hint', { tee: money(teePrice('custom', currency), currency), shipping: money(FLAT_SHIPPING[currency], currency) })}
             </Text>
-            <PrimaryButton label={`Checkout · ${formatMoney(total, currency)}`} onPress={toCheckout} />
+            <PrimaryButton label={t('custom.checkout', { total: money(total, currency) })} onPress={toCheckout} />
           </>
         ) : null}
         {step === 'checkout' ? (
           <>
-            <Title>Where should it go?</Title>
+            <Title>{t('custom.shipTitle')}</Title>
             <View style={styles.card}>
               <Text style={styles.line}>
-                {kind === 'template' ? `“${text}”` : 'Your artwork'} · {garment} tee
+                {kind === 'template' ? t('custom.summaryText', { text, colour: tDyn('garment', garment) }) : t('custom.summaryArtwork', { colour: tDyn('garment', garment) })}
               </Text>
             </View>
             <RecipientForm value={draft} onChange={setDraft} errors={fieldErrors} requireEmail={!auth.user} />
             <View style={styles.card}>
               <Text style={styles.line}>
-                {draft.line1 ? `${draft.line1}, ${draft.city} ${draft.postalCode} ${draft.country}` : 'Add your address above.'}
+                {draft.line1 ? `${draft.line1}, ${draft.city} ${draft.postalCode} ${draft.country}` : t('custom.addAddress')}
               </Text>
-              <Text style={styles.price}>{formatMoney(total, currency)}</Text>
-              {draft.forWhom === 'gift' ? <Text style={styles.hint}>Gift orders leave the price out of the box.</Text> : null}
+              <Text style={styles.price}>{money(total, currency)}</Text>
+              {draft.forWhom === 'gift' ? <Text style={styles.hint}>{t('custom.giftNote')}</Text> : null}
             </View>
             <GuestCheckout mode="custom" />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton
-              label={auth.configured ? `Pay ${formatMoney(total, currency)}` : `Pay in sandbox ${formatMoney(total, currency)}`}
+              label={auth.configured ? t('checkout.pay', { total: money(total, currency) }) : t('checkout.paySandbox', { total: money(total, currency) })}
               onPress={() => void pay()}
               loading={loading}
             />

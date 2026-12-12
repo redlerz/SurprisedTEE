@@ -17,6 +17,7 @@ import { AuthProvider } from '../src/lib/auth';
 import { colors } from '../src/theme';
 import { initAnalytics, trackScreen } from '../src/lib/analytics';
 import { useCurrencyStore } from '../src/lib/currency';
+import { useLanguageStore } from '../src/i18n';
 
 // Keep the native splash up until the brand fonts are ready.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -47,6 +48,7 @@ export default function RootLayout() {
   useEffect(() => {
     void initAnalytics();
     void useCurrencyStore.getState().hydrate();
+    void useLanguageStore.getState().hydrate();
     if (Platform.OS === 'android') {
       // Dark navigation-bar buttons over the white tab bar (edge-to-edge).
       void NavigationBar.setButtonStyleAsync('dark').catch(() => undefined);

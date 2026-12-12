@@ -1,4 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
+import { t } from '../i18n';
 import { ApiError, confirmMock, createOrder, getOrder, startCheckout } from './api';
 import type { PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 
@@ -12,7 +13,7 @@ export async function payFor(body: unknown): Promise<PublicOrder> {
       if (latest && latest.status !== 'pending_payment') return latest;
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
-    if (result.type !== 'success') throw new ApiError('Payment was not completed.', { fn: 'stripe_checkout', code: 'payment_not_completed' });
+    if (result.type !== 'success') throw new ApiError(t('checkout.paymentNotCompleted'), { fn: 'stripe_checkout', code: 'payment_not_completed' });
     return (await getOrder(created.id)) ?? checkout.order;
   }
   return confirmMock(created.id);

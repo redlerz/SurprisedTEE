@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getLocales } from 'expo-localization';
-import { formatMoney } from '../../supabase/functions/_shared/pricing.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { SealedTee } from '../src/components/TeeMockup';
@@ -22,6 +21,7 @@ import { payFor } from '../src/lib/pay';
 import { failureReason } from '../src/lib/api';
 import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
+import { profileSummary, profileTitle, useI18n } from '../src/i18n';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker } from '../src/theme';
 
@@ -29,6 +29,7 @@ export default function SurpriseScreen() {
   const router = useRouter();
   const profile = useStore((state) => state.profile);
   const auth = useAuth();
+  const { t, money } = useI18n();
   const region = getLocales()[0]?.regionCode ?? 'US';
   const initialCountry = shopForCountry(region)?.region === 'EU' ? region.toUpperCase() : 'US';
   const [step, setStep] = useState<'ship' | 'review'>('ship');
@@ -56,9 +57,9 @@ export default function SurpriseScreen() {
     return (
       <Screen>
         <View style={styles.body}>
-          <Title>Start with the quiz</Title>
-          <Subtitle>A surprise tee is matched to a style profile. It takes six taps, and you can do it as a guest.</Subtitle>
-          <PrimaryButton label="Take the quiz" onPress={() => router.replace('/quiz')} />
+          <Title>{t('surprise.startTitle')}</Title>
+          <Subtitle>{t('surprise.startSub')}</Subtitle>
+          <PrimaryButton label={t('common.takeQuiz')} onPress={() => router.replace('/quiz')} />
         </View>
       </Screen>
     );
@@ -67,7 +68,7 @@ export default function SurpriseScreen() {
   const review = () => {
     if (validation.first) {
       setShowErrors(true);
-      setError(`Check the highlighted fields. ${validation.first.error}`);
+      setError(t('checkout.checkFields', { detail: validation.first.error }));
       return;
     }
     setError(null);
@@ -77,7 +78,7 @@ export default function SurpriseScreen() {
   const pay = async () => {
     if (validation.first) {
       setShowErrors(true);
-      setError(`Check the highlighted fields. ${validation.first.error}`);
+      setError(t('checkout.checkFields', { detail: validation.first.error }));
       setStep('ship');
       return;
     }
@@ -110,7 +111,7 @@ export default function SurpriseScreen() {
         const failure = failureReason(err);
         track('checkout_failed', { ...failure, mode: 'surprise', is_gift: draft.forWhom === 'gift' });
       }
-      setError(err instanceof Error && err.message ? err.message : 'Could not place the order. Please try again.');
+      setError(err instanceof Error && err.message ? err.message : t('checkout.placeFailed'));
     } finally {
       setLoading(false);
     }
@@ -119,31 +120,31 @@ export default function SurpriseScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.back} onPress={() => (step === 'review' ? setStep('ship') : router.back())}>Back</Text>
+        <Text style={styles.back} onPress={() => (step === 'review' ? setStep('ship') : router.back())}>{t('common.back')}</Text>
         {step === 'ship' ? (
           <>
-            <Title>Where should it go?</Title>
-            <Subtitle>{`${profile.title}. ${profile.summary}`}</Subtitle>
+            <Title>{t('surprise.shipTitle')}</Title>
+            <Subtitle>{`${profileTitle(profile)}. ${profileSummary(profile)}`}</Subtitle>
             <RecipientForm value={draft} onChange={updateDraft} errors={fieldErrors} requireEmail={!auth.user} />
-            <ErrorText>{showErrors && validation.first ? `Check the highlighted fields. ${validation.first.error}` : null}</ErrorText>
-            <PrimaryButton label="Review the sealed order" onPress={review} />
+            <ErrorText>{showErrors && validation.first ? t('checkout.checkFields', { detail: validation.first.error }) : null}</ErrorText>
+            <PrimaryButton label={t('surprise.review')} onPress={review} />
           </>
         ) : (
           <>
-            <Title>Locked in</Title>
-            <Subtitle>You will not see the print. Gift orders leave the price out of the box and include your message.</Subtitle>
+            <Title>{t('surprise.lockedTitle')}</Title>
+            <Subtitle>{t('surprise.lockedSub')}</Subtitle>
             <SealedTee />
             <View style={styles.card}>
-              <Text style={styles.line}>{draft.forWhom === 'gift' ? 'Gift for' : 'For'} {draft.name || '—'}</Text>
-              <Text style={styles.line}>Size {draft.size} · {draft.city || 'city missing'} · {draft.country}</Text>
+              <Text style={styles.line}>{t(draft.forWhom === 'gift' ? 'surprise.giftFor' : 'surprise.for', { name: draft.name || '—' })}</Text>
+              <Text style={styles.line}>{t('surprise.sizeLine', { size: draft.size, city: draft.city || t('surprise.cityMissing'), country: draft.country })}</Text>
               {draft.giftMessage ? <Text style={styles.line}>“{draft.giftMessage}”</Text> : null}
-              <Text style={styles.price}>{formatMoney(total, currency)}</Text>
-              <Text style={styles.hint}>Tee {formatMoney(teePrice('surprise', currency), currency)} + shipping {formatMoney(FLAT_SHIPPING[currency], currency)}. A live printer quote can replace the shipping line before you pay.</Text>
+              <Text style={styles.price}>{money(total, currency)}</Text>
+              <Text style={styles.hint}>{t('surprise.breakdown', { tee: money(teePrice('surprise', currency), currency), shipping: money(FLAT_SHIPPING[currency], currency) })}</Text>
             </View>
             <GuestCheckout mode="surprise" />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton
-              label={auth.configured ? `Pay ${formatMoney(total, currency)}` : `Pay in sandbox ${formatMoney(total, currency)}`}
+              label={auth.configured ? t('checkout.pay', { total: money(total, currency) }) : t('checkout.paySandbox', { total: money(total, currency) })}
               onPress={() => void pay()}
               loading={loading}
             />

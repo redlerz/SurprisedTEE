@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseCreateOrder, toPublicOrder, type OrderRow, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
 import type { StyleProfile } from '../../../supabase/functions/_shared/types.ts';
+import { t } from '../i18n';
+import { serverMessage } from '../i18n/errors';
 
 const USER_KEY = 'st:demo-user';
 const ORDERS_KEY = 'st:demo-orders';
@@ -45,9 +47,9 @@ export async function demoLoadProfile(): Promise<StyleProfile | null> {
 
 export async function demoCreateOrder(body: unknown): Promise<PublicOrder> {
   const user = await demoUser();
-  if (!user) throw new Error('Sign in to place an order.');
+  if (!user) throw new Error(t('err.not_signed_in'));
   const parsed = parseCreateOrder(body, user.id);
-  if (!parsed.ok) throw new Error(parsed.error);
+  if (!parsed.ok) throw new Error(serverMessage({ error: parsed.error, code: parsed.code }, null));
   const orders = await readOrders();
   const existing = orders.find((order) => order.client_request_id === parsed.value.clientRequestId);
   if (existing) return toPublicOrder(existing);
@@ -102,7 +104,7 @@ export async function demoPay(orderId: string): Promise<PublicOrder> {
   const user = await demoUser();
   const orders = await readOrders();
   const row = orders.find((order) => order.id === orderId && order.user_id === user?.id);
-  if (!row) throw new Error('Order not found.');
+  if (!row) throw new Error(t('err.orderNotFound'));
   row.status = 'in_production';
   row.paid_at = new Date().toISOString();
   row.provider = 'mock';
