@@ -3,6 +3,8 @@ import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-nat
 import type { GarmentColor } from '../../../supabase/functions/_shared/types.ts';
 import { GARMENT_HEX, colors, fonts, inkFor, palette, sticker } from '../theme';
 import { CHEST, TEE_VIEWBOX, TeeArt } from './TeeArt';
+import { WORDS_LAYOUT, layoutSubtitle, layoutWords } from '../../../supabase/functions/_shared/textLayout.ts';
+import type { TemplateId } from '../../../supabase/functions/_shared/artwork.ts';
 import { useI18n } from '../i18n';
 
 /** Live mockup: the drawn tee in the chosen colour with the artwork or words on the chest. */
@@ -12,6 +14,7 @@ export function TeeMockup({
   text,
   subtitle,
   small,
+  template,
   ink: inkOverride,
 }: {
   color: GarmentColor;
@@ -19,6 +22,8 @@ export function TeeMockup({
   text?: string;
   subtitle?: string;
   small?: boolean;
+  /** Words layout. Defaults from small: chest when small, big word otherwise. */
+  template?: TemplateId;
   /** Text colour for words; defaults to the automatic black or white. */
   ink?: string;
 }) {
@@ -36,10 +41,17 @@ export function TeeMockup({
     width: CHEST.w * k,
     height: CHEST.h * k,
   };
-  // Shrink long words so they fit the chest (adjustsFontSizeToFit is native-only).
-  const longest = Math.max(1, ...(text ?? '').split(/\s+/).map((w) => w.length));
-  const fit = (chest.width * 0.98) / (longest * 0.56);
-  const word = Math.min(small ? 13 * (box / 260) : 30 * (box / 260), fit);
+  // Same layout as the print SVG (textLayout.ts): lines break only at spaces, and a word that is
+  // too wide shrinks the font instead of breaking. Units: em of the base font.
+  const layoutId: TemplateId = template ?? (small ? 'chest' : 'big-word');
+  const spec = WORDS_LAYOUT[layoutId];
+  const baseFont = (small ? 13 : 30) * (box / 260);
+  const layout = layoutWords(text ?? '', spec);
+  const word = baseFont * layout.fontSize;
+  const sub = layoutSubtitle(subtitle ?? '', spec.maxWidth, 0.4);
+  const subSize = Math.max(10 * (box / 260), baseFont * sub.fontSize);
+  // Chest: keep the old top offset. Other layouts: centre the block where the old single line sat.
+  const blockShift = small ? 0 : -((layout.lines.length - 1) * word * layout.lineHeight) / 2;
   return (
     <View style={styles.panel} onLayout={onLayout}>
       <View style={{ width: box, height: box }}>
@@ -51,17 +63,21 @@ export function TeeMockup({
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
           ) : text ? (
-            <Text
-              style={[styles.word, { color: ink, fontSize: word, lineHeight: word * 1.05 }]}
-              numberOfLines={small ? 2 : 3}
-              adjustsFontSizeToFit
-            >
-              {text}
-            </Text>
-          ) : null}
+            <View style={{ transform: [{ translateY: blockShift }] }}>
+              {layout.lines.map((line, i) => (
+                <Text
+                  key={i}
+                  style={[styles.word, { color: ink, fontSize: word, lineHeight: word * layout.lineHeight }]}
+                  numberOfLines={1}
+                >
+                  {line}
+                </Text>
+              ))}
+            </View>
+                    ) : null}
           {subtitle ? (
-            <Text style={[styles.sub, { color: ink, fontSize: Math.max(10, word * 0.4) }]} numberOfLines={2}>
-              {subtitle}
+            <Text style={[styles.sub, { color: ink, fontSize: subSize, transform: [{ translateY: blockShift }] }]} numberOfLines={1}>
+              {sub.text}
             </Text>
           ) : null}
         </View>

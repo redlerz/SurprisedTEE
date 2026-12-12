@@ -84,7 +84,10 @@ describe('artwork', () => {
 
   it('escapes template text', () => {
     const svg = templateSvg({ template: 'big-word', text: '<hi &>', ink: '#111111' });
-    assert.match(svg, /&lt;hi &amp;&gt;/);
+    // The words now wrap at the space, so the escaped text is on two lines.
+    assert.match(svg, /&lt;hi/);
+    assert.match(svg, /&amp;&gt;/);
+    assert.doesNotMatch(svg, /<hi/);
     assert.doesNotMatch(svg, /<hi/);
   });
 });

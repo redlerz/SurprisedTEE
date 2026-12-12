@@ -55,6 +55,8 @@ export function validateArtwork(input: ArtworkCheckInput): ArtworkCheck {
   return { ok: errors.length === 0, errors, warnings };
 }
 
+import { WORDS_LAYOUT, layoutSubtitle, layoutWords } from './textLayout.ts';
+
 export type TemplateId = 'big-word' | 'two-line' | 'chest';
 
 export function templateSvg(options: {
@@ -63,21 +65,39 @@ export function templateSvg(options: {
   subtitle?: string;
   ink: string;
 }): string {
-  const text = escapeXml(options.text.trim()).slice(0, 40);
-  const subtitle = escapeXml((options.subtitle ?? '').trim()).slice(0, 48);
+  // Lay out the raw text, then escape each line for XML.
+  const text = options.text.trim().slice(0, 40);
+  const subtitle = (options.subtitle ?? '').trim().slice(0, 48);
   const ink = /^#[0-9A-Fa-f]{6}$/.test(options.ink) ? options.ink : '#111111';
-  const titleSize = options.template === 'chest' ? 120 : options.template === 'two-line' ? 220 : 280;
-  const titleY = options.template === 'chest' ? 700 : 2300;
+  // Same layout as the live preview: break only at spaces, shrink to fit. See textLayout.ts.
+  const spec = WORDS_LAYOUT[options.template];
+  const baseSize = options.template === 'chest' ? 120 : options.template === 'two-line' ? 220 : 280;
+  const maxWidth = spec.maxWidth * baseSize;
+  const layout = layoutWords(text, { ...spec, baseSize, maxWidth });
+  const size = layout.fontSize;
+  const step = size * layout.lineHeight;
+  const lines = layout.lines.length ? layout.lines : [''];
+  // Anchor the block where the single line used to sit.
+  const firstBaseline = options.template === 'chest' ? 700 : 2300 - ((lines.length - 1) * step) / 2;
+  const titleSvg = lines
+    .map(
+      (line, i) =>
+        '<text x="1800" y="' + Math.round(firstBaseline + i * step) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="' + size.toFixed(1) + '" font-weight="700" fill="' + ink + '">' + escapeXml(line) + '</text>',
+    )
+    .join('\n  ');
+  const sub = layoutSubtitle(subtitle, maxWidth, 120);
   const subtitleSvg =
-    options.template === 'two-line' && subtitle
-      ? `<text x="1800" y="2700" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="120" fill="${ink}">${subtitle}</text>`
+    options.template === 'two-line' && sub.text
+      ? '<text x="1800" y="' + Math.round(2700 + Math.max(0, lines.length - 1) * step * 0.5) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="' + sub.fontSize.toFixed(1) + '" fill="' + ink + '">' + escapeXml(sub.text) + '</text>'
       : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="4800" viewBox="0 0 3600 4800">
-  <rect width="100%" height="100%" fill="none"/>
-  <text x="1800" y="${titleY}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${titleSize}" font-weight="700" fill="${ink}">${text}</text>
-  ${subtitleSvg}
-</svg>`;
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="4800" viewBox="0 0 3600 4800">',
+    '  <rect width="100%" height="100%" fill="none"/>',
+    '  ' + titleSvg,
+    '  ' + subtitleSvg,
+    '</svg>',
+  ].join('\n');
 }
 
 function escapeXml(value: string): string {

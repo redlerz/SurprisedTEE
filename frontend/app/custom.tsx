@@ -308,6 +308,7 @@ export default function CustomScreen() {
       ink={kind === 'template' ? ink.hex : undefined}
       subtitle={template === 'two-line' ? subtitle : undefined}
       small={template === 'chest'}
+      template={kind === 'template' ? template : undefined}
     />
   );
 

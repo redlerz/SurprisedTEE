@@ -51,6 +51,7 @@ export default function OrderScreen() {
                 color={(order.garmentColor as GarmentColor) || 'black'}
                 text={order.customText ?? undefined}
                 small={order.templateId === 'chest'}
+                template={order.templateId === 'two-line' || order.templateId === 'chest' || order.templateId === 'big-word' ? order.templateId : undefined}
                 ink={parseTextColor(order.textColor) ? TEXT_HEX[parseTextColor(order.textColor)!] : undefined}
               />
             )}
