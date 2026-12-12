@@ -11,6 +11,7 @@
     "lint": "expo lint",
     "test:domain": "node --experimental-strip-types --test ../tests/domain.test.ts",
     "test:i18n": "node --experimental-strip-types --test ../tests/i18n.test.ts",
+    "test:archetype": "node --experimental-strip-types --test ../tests/archetype.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

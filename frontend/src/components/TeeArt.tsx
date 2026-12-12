@@ -5,7 +5,7 @@ import { palette } from '../theme';
 /** Tee silhouette in a 240x240 box. */
 export const TEE_BODY =
   'M92 22 C104 50 136 50 148 22 L192 36 L230 86 L198 108 L184 92 L184 214 Q184 222 176 222 L64 222 Q56 222 56 214 L56 92 L42 108 L10 86 L48 36 Z';
-const COLLAR = 'M92 22 Q120 12 148 22 C136 50 104 50 92 22 Z';
+export const COLLAR = 'M92 22 Q120 12 148 22 C136 50 104 50 92 22 Z';
 
 /** Viewbox used by every tee drawing: a little room for the outline and the offset shadow. */
 export const TEE_VIEWBOX = { x: -8, y: -8, size: 258 };
@@ -29,7 +29,7 @@ export function SurprisedFace({ cx = 120, cy = 118, scale = 1 }: { cx?: number; 
   );
 }
 
-function shade(hex: string, f: number) {
+export function shade(hex: string, f: number) {
   const h = hex.replace('#', '');
   const n = (i: number) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - f));
   return `rgb(${n(0)},${n(2)},${n(4)})`;

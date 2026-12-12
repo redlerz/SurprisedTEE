@@ -17,6 +17,9 @@ import { tDyn, useI18n } from '../src/i18n';
 import { useStore } from '../src/store/useStore';
 import { Screen } from '../src/components/Screen';
 import { TeeArt } from '../src/components/TeeArt';
+import { ReactionToast } from '../src/components/ReactionToast';
+import { reactionFor } from '../src/lib/reactions';
+import type { Key } from '../src/i18n';
 import { colors, fonts, hardShadow, palette } from '../src/theme';
 
 const QUIZ_HEX: Record<string, string> = {
@@ -66,6 +69,11 @@ export default function QuizScreen() {
   const { t } = useI18n();
   const [step, setStep] = useState(0);
   const key = STEPS[step];
+  const [toast, setToast] = useState<{ text: string; nonce: number } | null>(null);
+  const react = (answer: string, coloursAfter?: readonly string[]) => {
+    const line = reactionFor(key, answer, coloursAfter);
+    if (line) setToast((current) => ({ text: t(`toast.${line}` as Key), nonce: (current?.nonce ?? 0) + 1 }));
+  };
 
   const tap = () => {
     void Haptics.selectionAsync().catch(() => undefined);
@@ -85,6 +93,8 @@ export default function QuizScreen() {
 
   const choose = (patch: Parameters<typeof setAnswers>[0]) => {
     tap();
+    const answer = Object.values(patch)[0];
+    if (typeof answer === 'string') react(answer);
     setAnswers(patch);
     if (key !== 'colours') {
       setTimeout(() => {
@@ -139,6 +149,7 @@ export default function QuizScreen() {
                       const current = answers.colours ?? [];
                       const next = selected ? current.filter((id) => id !== option.id) : [...current, option.id].slice(0, 3);
                       setAnswers({ colours: next });
+                      react(option.id, next);
                     }}
                   />
                 );
@@ -211,6 +222,7 @@ export default function QuizScreen() {
           <Text style={styles.skip}>{t('common.back')}</Text>
         </Pressable>
       ) : null}
+      <ReactionToast text={toast?.text ?? null} nonce={toast?.nonce ?? 0} />
     </Screen>
   );
 }

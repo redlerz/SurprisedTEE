@@ -105,7 +105,13 @@ export default function SurpriseScreen() {
       if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
         track('order_completed', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
       }
-      router.replace(`/order/${order.id}`);
+      if (['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
+        router.replace(`/order/${order.id}`);
+      } else {
+        // Paid: play the unboxing. Only a gift recipient's first name rides along, for the end card and teaser.
+        const first = draft.forWhom === 'gift' ? (draft.name.trim().split(/\s+/)[0] ?? '') : '';
+        router.replace({ pathname: '/sealed', params: { id: order.id, name: first } });
+      }
     } catch (err) {
       if (started) {
         const failure = failureReason(err);
