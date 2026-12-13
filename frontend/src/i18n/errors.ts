@@ -1,9 +1,9 @@
 import { GIFT_MESSAGE_MAX } from '../../../supabase/functions/_shared/orderModel.ts';
 import {
-  BLOCK_DPI,
-  MIN_DPI,
-  PRINT_HEIGHT_IN,
-  PRINT_WIDTH_IN,
+  MIN_SHORT_SIDE_PX,
+  SMALL_IMAGE_WARNING,
+  imagePlacement,
+  inchesToCm,
   validateArtwork,
   type ArtworkCheckInput,
 } from '../../../supabase/functions/_shared/artwork.ts';
@@ -58,20 +58,25 @@ export function authMessage(message: string): string {
   return message;
 }
 
-/** Same checks as the shared validateArtwork, with messages in the active language. */
+/** Same checks as the shared validateArtwork, with messages in the active language. A small image is a note, not an error. */
 export function checkArtwork(input: ArtworkCheckInput): { ok: boolean; errors: string[]; warnings: string[] } {
   const check = validateArtwork(input);
-  const minW = PRINT_WIDTH_IN * BLOCK_DPI;
-  const minH = PRINT_HEIGHT_IN * BLOCK_DPI;
-  const okW = PRINT_WIDTH_IN * MIN_DPI;
-  const okH = PRINT_HEIGHT_IN * MIN_DPI;
   const local = (message: string): string => {
     if (message === 'The file is empty.') return t('artwork.empty');
     if (message === 'Keep the file under 15 MB.') return t('artwork.tooBig');
     if (message === 'This SVG looks too small to be a print.') return t('artwork.svgSmall');
     const size = /^This image is (\d+)×(\d+)px/.exec(message);
-    if (size) return t('artwork.lowRes', { w: size[1], h: size[2], minW, minH, okW, okH });
-    if (message.startsWith('Usable, but soft.')) return t('artwork.soft', { okW, okH });
+    if (size) return t('artwork.lowRes', { w: size[1], h: size[2], min: MIN_SHORT_SIDE_PX });
+    if (message.startsWith(SMALL_IMAGE_WARNING) && input.width && input.height) {
+      const placement = imagePlacement(input.width, input.height);
+      const inch = (value: number) => String(Math.round(value * 10) / 10);
+      return t('artwork.small', {
+        cmW: inchesToCm(placement.printWidthIn),
+        cmH: inchesToCm(placement.printHeightIn),
+        inW: inch(placement.printWidthIn),
+        inH: inch(placement.printHeightIn),
+      });
+    }
     return message;
   };
   return { ok: check.ok, errors: check.errors.map(local), warnings: check.warnings.map(local) };

@@ -1,14 +1,16 @@
 /** Print area for a front graphic: 12 × 16 inches. */
 export const PRINT_WIDTH_IN = 12;
 export const PRINT_HEIGHT_IN = 16;
+/** Resolution a placed photo is printed at when it is too small to fill the area. */
 export const MIN_DPI = 150;
-export const BLOCK_DPI = 100;
+/** An image that fills the area at this resolution or better is sent as it is (about 7% under MIN_DPI is fine). */
+export const FILL_DPI = 140;
+/** Below this many pixels on the short side an image is too small to print at all. */
+export const MIN_SHORT_SIDE_PX = 300;
 export const MAX_ARTWORK_BYTES = 15 * 1024 * 1024;
-
-const MIN_WIDTH = PRINT_WIDTH_IN * MIN_DPI;
-const MIN_HEIGHT = PRINT_HEIGHT_IN * MIN_DPI;
-const BLOCK_WIDTH = PRINT_WIDTH_IN * BLOCK_DPI;
-const BLOCK_HEIGHT = PRINT_HEIGHT_IN * BLOCK_DPI;
+/** The print file canvas used for wrapped photos and template SVGs: 300 DPI on 12 × 16 in. */
+export const CANVAS_W = 3600;
+export const CANVAS_H = 4800;
 
 export type ArtworkCheckInput = {
   kind: 'png' | 'jpeg' | 'svg' | 'template';
@@ -22,6 +24,43 @@ export type ArtworkCheck = {
   errors: string[];
   warnings: string[];
 };
+
+export type ArtworkPlacement = {
+  /** fill: sent as it is and scaled to the area. centered: wrapped in a print file and printed smaller. */
+  mode: 'fill' | 'centered';
+  dpi: number;
+  printWidthIn: number;
+  printHeightIn: number;
+  /** Size of the printed image as a share of the print area, for the live preview. */
+  widthFrac: number;
+  heightFrac: number;
+};
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+/**
+ * Where a photo of this size prints. Large photos fill the area as before. A small one keeps at
+ * least MIN_DPI: it prints smaller, centered, and is never stretched to fill the area.
+ */
+export function imagePlacement(width: number, height: number): ArtworkPlacement {
+  const fitDpi = Math.max(width / PRINT_WIDTH_IN, height / PRINT_HEIGHT_IN);
+  const mode = fitDpi >= FILL_DPI ? 'fill' : 'centered';
+  const dpi = mode === 'fill' ? fitDpi : MIN_DPI;
+  const printWidthIn = round2(width / dpi);
+  const printHeightIn = round2(height / dpi);
+  return {
+    mode,
+    dpi: Math.round(dpi),
+    printWidthIn,
+    printHeightIn,
+    widthFrac: Math.min(1, printWidthIn / PRINT_WIDTH_IN),
+    heightFrac: Math.min(1, printHeightIn / PRINT_HEIGHT_IN),
+  };
+}
+
+export const inchesToCm = (inches: number): number => Math.round(inches * 2.54 * 10) / 10;
+
+export const SMALL_IMAGE_WARNING = 'Small image:';
 
 export function validateArtwork(input: ArtworkCheckInput): ArtworkCheck {
   const errors: string[] = [];
@@ -42,17 +81,57 @@ export function validateArtwork(input: ArtworkCheckInput): ArtworkCheck {
 
   const width = input.width ?? 0;
   const height = input.height ?? 0;
-  if (width < BLOCK_WIDTH || height < BLOCK_HEIGHT) {
+  if (Math.min(width, height) < MIN_SHORT_SIDE_PX) {
     errors.push(
-      `This image is ${width}×${height}px. The print area needs at least ${BLOCK_WIDTH}×${BLOCK_HEIGHT}px, and ${MIN_WIDTH}×${MIN_HEIGHT}px looks sharp.`,
+      'This image is ' + width + '×' + height + 'px, too small to print well. The short side needs at least ' + MIN_SHORT_SIDE_PX + 'px.',
     );
-  } else if (width < MIN_WIDTH || height < MIN_HEIGHT) {
-    warnings.push(
-      `Usable, but soft. ${MIN_WIDTH}×${MIN_HEIGHT}px (150 DPI on a ${PRINT_WIDTH_IN}×${PRINT_HEIGHT_IN}in print) stays sharp.`,
-    );
+  } else {
+    const placement = imagePlacement(width, height);
+    if (placement.mode === 'centered') {
+      warnings.push(
+        SMALL_IMAGE_WARNING + ' it prints smaller, about ' + inchesToCm(placement.printWidthIn) + '×' + inchesToCm(placement.printHeightIn) + ' cm, to stay sharp.',
+      );
+    }
   }
 
   return { ok: errors.length === 0, errors, warnings };
+}
+
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Base64 without btoa or Buffer, so it behaves the same in the app and in tests. */
+export function toBase64(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i];
+    const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    const n = (a << 16) | (b << 8) | c;
+    parts.push(
+      BASE64[(n >> 18) & 63] + BASE64[(n >> 12) & 63] + (i + 1 < bytes.length ? BASE64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? BASE64[n & 63] : '='),
+    );
+  }
+  return parts.join('');
+}
+
+/**
+ * Print file for a small photo: the same 3600 × 4800 canvas as the words templates, with the photo
+ * centered at its placement size. The server and Gelato see an ordinary SVG print file.
+ */
+export function centeredImageSvg(options: { bytes: Uint8Array; mime: 'image/png' | 'image/jpeg'; width: number; height: number }): string {
+  const placement = imagePlacement(options.width, options.height);
+  const w = Math.round(placement.printWidthIn * 300);
+  const h = Math.round(placement.printHeightIn * 300);
+  const x = Math.round((CANVAS_W - w) / 2);
+  const y = Math.round((CANVAS_H - h) / 2);
+  const href = 'data:' + options.mime + ';base64,' + toBase64(options.bytes);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + CANVAS_W + '" height="' + CANVAS_H + '" viewBox="0 0 ' + CANVAS_W + ' ' + CANVAS_H + '">',
+    '  <rect width="100%" height="100%" fill="none"/>',
+    '  <image x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet" xlink:href="' + href + '"/>',
+    '</svg>',
+  ].join('\n');
 }
 
 import { WORDS_LAYOUT, layoutSubtitle, layoutWords } from './textLayout.ts';
@@ -92,7 +171,7 @@ export function templateSvg(options: {
       : '';
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="4800" viewBox="0 0 3600 4800">',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + CANVAS_W + '" height="' + CANVAS_H + '" viewBox="0 0 ' + CANVAS_W + ' ' + CANVAS_H + '">',
     '  <rect width="100%" height="100%" fill="none"/>',
     '  ' + titleSvg,
     '  ' + subtitleSvg,

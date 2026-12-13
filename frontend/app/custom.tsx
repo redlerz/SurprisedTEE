@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { getLocales } from 'expo-localization';
 import { useRouter } from 'expo-router';
-import { templateSvg, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
+import { MAX_ARTWORK_BYTES, centeredImageSvg, imagePlacement, templateSvg, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
@@ -237,6 +237,17 @@ export default function CustomScreen() {
       bytes = await readUri(imageUri);
       contentType = kind === 'svg' ? 'image/svg+xml' : kind === 'jpeg' ? 'image/jpeg' : 'image/png';
       extension = kind === 'jpeg' ? 'jpg' : kind;
+      // A small photo is printed smaller and centered, so the print file is the same canvas as the
+      // words templates with the photo placed on it. Big photos go up unchanged.
+      if (kind !== 'svg' && width && height && imagePlacement(width, height).mode === 'centered') {
+        const svg = new TextEncoder().encode(centeredImageSvg({ bytes, mime: contentType as 'image/png' | 'image/jpeg', width, height }));
+        // Keep the 15 MB limit: a huge small-pixel file would not fit once wrapped, so send it as it is.
+        if (svg.byteLength <= MAX_ARTWORK_BYTES) {
+          bytes = svg;
+          contentType = 'image/svg+xml';
+          extension = 'svg';
+        }
+      }
     }
     if (!isSupabaseConfigured) return `${userId}/demo.${extension}`;
     return uploadArtwork(bytes, contentType, extension);
@@ -300,10 +311,14 @@ export default function CustomScreen() {
     }
   };
 
+  // Same size and position as the print: a small photo shows smaller and centered on the tee.
+  const imageFit = kind === 'png' || kind === 'jpeg' ? (width && height ? imagePlacement(width, height) : undefined) : undefined;
+
   const mockup = (
     <TeeMockup
       color={garment}
       imageUri={kind === 'template' ? null : imageUri}
+      imageFit={imageFit}
       text={kind === 'template' ? text || t('custom.yourLine') : undefined}
       ink={kind === 'template' ? ink.hex : undefined}
       subtitle={template === 'two-line' ? subtitle : undefined}

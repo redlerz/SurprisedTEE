@@ -225,8 +225,8 @@ export const fr: Record<Key, string> = {
   'artwork.empty': 'Le fichier est vide.',
   'artwork.tooBig': 'Le fichier doit faire moins de 15 Mo.',
   'artwork.svgSmall': 'Ce SVG semble trop petit pour être imprimé.',
-  'artwork.lowRes': "Cette image fait {w}×{h} px. La zone d'impression demande au moins {minW}×{minH} px, et {okW}×{okH} px donne un rendu net.",
-  'artwork.soft': "Utilisable, mais un peu floue. {okW}×{okH} px (150 DPI sur une impression de 12×16 pouces) reste nette.",
+  'artwork.lowRes': "Cette image fait {w}×{h} px, c'est trop petit pour une belle impression. Choisis-en une d'au moins {min} px sur son petit côté.",
+  'artwork.small': "Image un peu petite, mais pas de souci. On l'imprime un peu plus petit, environ {cmW}×{cmH} cm ({inW}×{inH} po), bien centrée, pour qu'elle reste nette.",
 
   'form.forMe': 'Pour moi',
   'form.gift': 'Un cadeau',

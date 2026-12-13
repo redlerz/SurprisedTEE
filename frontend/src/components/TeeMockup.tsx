@@ -16,6 +16,7 @@ export function TeeMockup({
   small,
   template,
   ink: inkOverride,
+  imageFit,
 }: {
   color: GarmentColor;
   imageUri?: string | null;
@@ -26,6 +27,8 @@ export function TeeMockup({
   template?: TemplateId;
   /** Text colour for words; defaults to the automatic black or white. */
   ink?: string;
+  /** Printed size of a photo as a share of the print area (imagePlacement). Defaults to filling it. */
+  imageFit?: { widthFrac: number; heightFrac: number };
 }) {
   const ink = inkOverride ?? inkFor(color);
   const [box, setBox] = useState(260);
@@ -61,7 +64,11 @@ export function TeeMockup({
           pointerEvents="none"
         >
           {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
+            <Image
+              source={{ uri: imageUri }}
+              style={imageFit ? { width: ((imageFit.widthFrac * 100).toFixed(2) + '%') as `${number}%`, height: ((imageFit.heightFrac * 100).toFixed(2) + '%') as `${number}%` } : styles.image}
+              resizeMode="contain"
+            />
           ) : text ? (
             <View style={{ transform: [{ translateY: blockShift }] }}>
               {layout.lines.map((line, i) => (

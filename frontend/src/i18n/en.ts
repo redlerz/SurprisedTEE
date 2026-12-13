@@ -228,8 +228,8 @@ export const en = {
   'artwork.empty': 'The file is empty.',
   'artwork.tooBig': 'Keep the file under 15 MB.',
   'artwork.svgSmall': 'This SVG looks too small to be a print.',
-  'artwork.lowRes': 'This image is {w}×{h}px. The print area needs at least {minW}×{minH}px, and {okW}×{okH}px looks sharp.',
-  'artwork.soft': 'Usable, but soft. {okW}×{okH}px (150 DPI on a 12×16in print) stays sharp.',
+  'artwork.lowRes': 'This image is {w}×{h}px, which is too small to print well. Pick one that is at least {min}px on its short side.',
+  'artwork.small': 'Small image, no problem. We print it a bit smaller, about {cmW}×{cmH} cm ({inW}×{inH} in), centered, so it stays sharp.',
 
   // Recipient form
   'form.forMe': 'For me',

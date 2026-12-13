@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { validateArtwork, templateSvg } from '../supabase/functions/_shared/artwork.ts';
+import { validateArtwork, templateSvg, imagePlacement, centeredImageSvg, toBase64, inchesToCm } from '../supabase/functions/_shared/artwork.ts';
 import { CODE_CATALOG, matchDesign } from '../supabase/functions/_shared/catalog.ts';
 import { parseCreateOrder, toPublicOrder, type OrderRow } from '../supabase/functions/_shared/orderModel.ts';
 import { formatMoney, teePrice } from '../supabase/functions/_shared/pricing.ts';
@@ -66,20 +66,79 @@ describe('money and region', () => {
 });
 
 describe('artwork', () => {
-  it('blocks a small png and accepts a sharp one', () => {
-    const blocked = validateArtwork({ kind: 'png', width: 400, height: 400, byteSize: 20_000 });
-    assert.equal(blocked.ok, false);
+  it('rejects only truly tiny images and accepts a sharp one', () => {
+    const tiny = validateArtwork({ kind: 'png', width: 250, height: 800, byteSize: 20_000 });
+    assert.equal(tiny.ok, false);
+    assert.match(tiny.errors[0], /^This image is 250×800px/);
     const ok = validateArtwork({ kind: 'png', width: 1800, height: 2400, byteSize: 2_000_000 });
     assert.equal(ok.ok, true);
     assert.equal(ok.warnings.length, 0);
   });
 
-  it('warns between 100 and 150 DPI and accepts SVG', () => {
-    const soft = validateArtwork({ kind: 'png', width: 1300, height: 1700, byteSize: 500_000 });
-    assert.equal(soft.ok, true);
-    assert.equal(soft.warnings.length, 1);
+  it('accepts small images with a note instead of an error, and keeps the other checks', () => {
+    for (const [w, h] of [[750, 1335], [400, 400], [300, 300]]) {
+      const check = validateArtwork({ kind: 'png', width: w, height: h, byteSize: 500_000 });
+      assert.equal(check.ok, true, w + 'x' + h);
+      assert.equal(check.errors.length, 0);
+      assert.equal(check.warnings.length, 1);
+    }
+    assert.equal(validateArtwork({ kind: 'jpeg', width: 3000, height: 4000, byteSize: 16 * 1024 * 1024 }).ok, false);
+    assert.equal(validateArtwork({ kind: 'jpeg', width: 3000, height: 4000, byteSize: 0 }).ok, false);
     const svg = validateArtwork({ kind: 'svg', byteSize: 400 });
     assert.equal(svg.ok, true);
+  });
+
+  it('prints a 750x1335 image at 150 DPI, smaller and centered', () => {
+    const p = imagePlacement(750, 1335);
+    assert.equal(p.mode, 'centered');
+    assert.equal(p.dpi, 150);
+    assert.equal(p.printWidthIn, 5);
+    assert.equal(p.printHeightIn, 8.9);
+    assert.equal(inchesToCm(p.printWidthIn), 12.7);
+    assert.equal(inchesToCm(p.printHeightIn), 22.6);
+    assert.ok(p.widthFrac < 0.5 && p.heightFrac < 0.6);
+  });
+
+  it('keeps a 1080x2340 screenshot at about full height, sent as it is', () => {
+    const p = imagePlacement(1080, 2340);
+    assert.equal(p.mode, 'fill');
+    assert.equal(p.printHeightIn, 16);
+    assert.equal(p.heightFrac, 1);
+    assert.ok(p.dpi >= 140);
+  });
+
+  it('never prints below 150 DPI when centered, never exceeds the print area, never upscales past it', () => {
+    for (const [w, h] of [[300, 300], [300, 3000], [999, 999], [1100, 1500], [1199, 1599], [3000, 500], [4000, 5000]]) {
+      const p = imagePlacement(w, h);
+      assert.ok(p.printWidthIn <= 12.01 && p.printHeightIn <= 16.01, w + 'x' + h);
+      assert.ok(p.widthFrac <= 1 && p.heightFrac <= 1);
+      if (p.mode === 'centered') assert.ok(p.dpi >= 150);
+      else assert.ok(p.dpi >= 140);
+    }
+    // A large image still fills the area exactly as before.
+    const big = imagePlacement(1800, 2400);
+    assert.equal(big.mode, 'fill');
+    assert.equal(big.widthFrac, 1);
+    assert.equal(big.heightFrac, 1);
+  });
+
+  it('base64 matches Buffer for every remainder length', () => {
+    for (let n = 0; n < 40; n++) {
+      const bytes = Uint8Array.from({ length: n }, (_, i) => (i * 37 + 11) % 256);
+      assert.equal(toBase64(bytes), Buffer.from(bytes).toString('base64'), 'len ' + n);
+    }
+  });
+
+  it('wraps a small photo in a centered print file on the 3600x4800 canvas', () => {
+    const bytes = Uint8Array.from([1, 2, 3, 4, 5]);
+    const svg = centeredImageSvg({ bytes, mime: 'image/png', width: 750, height: 1335 });
+    assert.match(svg, /width="3600" height="4800" viewBox="0 0 3600 4800"/);
+    // 5 in × 8.9 in at 300 DPI = 1500 × 2670 px, centered on the canvas.
+    assert.match(svg, /<image x="1050" y="1065" width="1500" height="2670"/);
+    assert.match(svg, /xlink:href="data:image\/png;base64,AQIDBAU="/);
+    // Equal margins on both sides.
+    assert.equal(1050 * 2 + 1500, 3600);
+    assert.equal(1065 * 2 + 2670, 4800);
   });
 
   it('escapes template text', () => {
