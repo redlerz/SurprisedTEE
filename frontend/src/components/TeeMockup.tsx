@@ -76,21 +76,6 @@ export function TeeMockup({
     <View style={styles.panel} onLayout={onLayout}>
       <View style={{ width: box, height: box }}>
         <TeeArt size={box} fill={GARMENT_HEX[color]} />
-        {imageUri && photo ? (
-          <View style={{ position: 'absolute', left: printBox.left, top: printBox.top }}>
-            <PhotoEditor
-              uri={imageUri}
-              width={photo.width}
-              height={photo.height}
-              boxWidth={printBox.width}
-              boxHeight={printBox.height}
-              transform={photo.transform}
-              editable={!!photo.editable}
-              onChange={photo.onChange}
-              onEditing={photo.onEditing}
-            />
-          </View>
-        ) : null}
         <View
           style={[styles.chest, chest, small && styles.chestSmall]}
           pointerEvents="none"
@@ -117,6 +102,22 @@ export function TeeMockup({
           ) : null}
         </View>
       </View>
+      {imageUri && photo ? (
+        <PhotoEditor
+          uri={imageUri}
+          width={photo.width}
+          height={photo.height}
+          boxWidth={printBox.width}
+          boxHeight={printBox.height}
+          teeSize={box}
+          printLeft={printBox.left}
+          printTop={printBox.top}
+          transform={photo.transform}
+          editable={!!photo.editable}
+          onChange={photo.onChange}
+          onEditing={photo.onEditing}
+        />
+      ) : null}
     </View>
   );
 }
