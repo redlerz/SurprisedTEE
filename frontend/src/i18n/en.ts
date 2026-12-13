@@ -229,6 +229,13 @@ export const en = {
   'artwork.tooBig': 'Keep the file under 15 MB.',
   'artwork.svgSmall': 'This SVG looks too small to be a print.',
   'artwork.lowRes': 'This image is {w}×{h}px, which is too small to print well. Pick one that is at least {min}px on its short side.',
+  'artwork.editTooBig': 'This photo file is too big to print with your changes. Tap Reset to print it as it is, or pick a smaller file.',
+  'custom.photoHint': 'Drag to move, pinch to resize, twist with two fingers to rotate.',
+  'custom.rotate90': 'Rotate 90°',
+  'custom.photoReset': 'Reset',
+  'custom.photoSharp': 'Looks sharp. Prints about {cmW}×{cmH} cm.',
+  'custom.photoOk': 'Good quality. Prints about {cmW}×{cmH} cm. A little smaller is even sharper.',
+  'custom.photoSoft': 'Heads-up: this big, it may print a bit blurry ({dpi} DPI). Prints about {cmW}×{cmH} cm. Pinch it smaller for a sharper print, or keep it if you like it.',
   'artwork.small': 'Small image, no problem. We print it a bit smaller, about {cmW}×{cmH} cm ({inW}×{inH} in), centered, so it stays sharp.',
 
   // Recipient form

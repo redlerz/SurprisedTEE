@@ -15,6 +15,7 @@
     "test:text-color": "node --experimental-strip-types --test ../tests/text-color.test.ts",
     "test:shake": "node --experimental-strip-types --test ../tests/shake.test.ts",
     "test:text-layout": "node --experimental-strip-types --test ../tests/text-layout.test.ts",
+    "test:image-transform": "node --experimental-strip-types --test ../tests/image-transform.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

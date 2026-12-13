@@ -6,6 +6,8 @@ import { CHEST, TEE_VIEWBOX, TeeArt } from './TeeArt';
 import { WORDS_LAYOUT, layoutSubtitle, layoutWords } from '../../../supabase/functions/_shared/textLayout.ts';
 import type { TemplateId } from '../../../supabase/functions/_shared/artwork.ts';
 import { useI18n } from '../i18n';
+import { PhotoEditor } from './PhotoEditor';
+import type { ImageTransform } from '../lib/imageTransform';
 
 /** Live mockup: the drawn tee in the chosen colour with the artwork or words on the chest. */
 export function TeeMockup({
@@ -16,7 +18,7 @@ export function TeeMockup({
   small,
   template,
   ink: inkOverride,
-  imageFit,
+  photo,
 }: {
   color: GarmentColor;
   imageUri?: string | null;
@@ -27,8 +29,15 @@ export function TeeMockup({
   template?: TemplateId;
   /** Text colour for words; defaults to the automatic black or white. */
   ink?: string;
-  /** Printed size of a photo as a share of the print area (imagePlacement). Defaults to filling it. */
-  imageFit?: { widthFrac: number; heightFrac: number };
+  /** A placed photo: drawn in the exact 12 × 16 in print box with its print transform, editable on the custom screen. */
+  photo?: {
+    width: number;
+    height: number;
+    transform: ImageTransform;
+    editable?: boolean;
+    onChange?: (next: ImageTransform) => void;
+    onEditing?: (editing: boolean) => void;
+  };
 }) {
   const ink = inkOverride ?? inkFor(color);
   const [box, setBox] = useState(260);
@@ -43,6 +52,14 @@ export function TeeMockup({
     top: (CHEST.y - TEE_VIEWBOX.y) * k,
     width: CHEST.w * k,
     height: CHEST.h * k,
+  };
+  // The exact 3:4 print area (12 × 16 in), as large as fits in the chest and centered on it.
+  const printW = Math.min(chest.width, chest.height * 0.75);
+  const printBox = {
+    width: printW,
+    height: printW / 0.75,
+    left: chest.left + (chest.width - printW) / 2,
+    top: chest.top + (chest.height - printW / 0.75) / 2,
   };
   // Same layout as the print SVG (textLayout.ts): lines break only at spaces, and a word that is
   // too wide shrinks the font instead of breaking. Units: em of the base font.
@@ -59,16 +76,27 @@ export function TeeMockup({
     <View style={styles.panel} onLayout={onLayout}>
       <View style={{ width: box, height: box }}>
         <TeeArt size={box} fill={GARMENT_HEX[color]} />
+        {imageUri && photo ? (
+          <View style={{ position: 'absolute', left: printBox.left, top: printBox.top }}>
+            <PhotoEditor
+              uri={imageUri}
+              width={photo.width}
+              height={photo.height}
+              boxWidth={printBox.width}
+              boxHeight={printBox.height}
+              transform={photo.transform}
+              editable={!!photo.editable}
+              onChange={photo.onChange}
+              onEditing={photo.onEditing}
+            />
+          </View>
+        ) : null}
         <View
           style={[styles.chest, chest, small && styles.chestSmall]}
           pointerEvents="none"
         >
-          {imageUri ? (
-            <Image
-              source={{ uri: imageUri }}
-              style={imageFit ? { width: ((imageFit.widthFrac * 100).toFixed(2) + '%') as `${number}%`, height: ((imageFit.heightFrac * 100).toFixed(2) + '%') as `${number}%` } : styles.image}
-              resizeMode="contain"
-            />
+          {imageUri && photo ? null : imageUri ? (
+            <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
           ) : text ? (
             <View style={{ transform: [{ translateY: blockShift }] }}>
               {layout.lines.map((line, i) => (

@@ -16,6 +16,8 @@ export type CustomMemory = {
   width?: number;
   height?: number;
   byteSize: number;
+  /** Where the photo sits on the print. Missing on older drafts: the default placement. */
+  imageTransform?: { scale: number; rotation: number; x: number; y: number } | null;
   artworkPath: string | null;
   draft: RecipientDraft;
 };

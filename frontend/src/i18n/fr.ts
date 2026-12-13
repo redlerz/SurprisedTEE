@@ -226,6 +226,13 @@ export const fr: Record<Key, string> = {
   'artwork.tooBig': 'Le fichier doit faire moins de 15 Mo.',
   'artwork.svgSmall': 'Ce SVG semble trop petit pour être imprimé.',
   'artwork.lowRes': "Cette image fait {w}×{h} px, c'est trop petit pour une belle impression. Choisis-en une d'au moins {min} px sur son petit côté.",
+  'artwork.editTooBig': "Ce fichier photo est trop lourd pour être imprimé avec tes modifs. Touche Réinitialiser pour l'imprimer tel quel, ou choisis un fichier plus léger.",
+  'custom.photoHint': 'Fais glisser pour déplacer, pince pour agrandir ou réduire, tourne avec deux doigts pour pivoter.',
+  'custom.rotate90': 'Pivoter 90°',
+  'custom.photoReset': 'Réinitialiser',
+  'custom.photoSharp': 'Bien net. Impression d’environ {cmW}×{cmH} cm.',
+  'custom.photoOk': 'Bonne qualité. Impression d’environ {cmW}×{cmH} cm. Un peu plus petit, ce sera encore plus net.',
+  'custom.photoSoft': "Attention : à cette taille, l'impression risque d'être un peu floue ({dpi} DPI). Impression d’environ {cmW}×{cmH} cm. Pince pour la réduire et gagner en netteté, ou garde-la si elle te plaît.",
   'artwork.small': "Image un peu petite, mais pas de souci. On l'imprime un peu plus petit, environ {cmW}×{cmH} cm ({inW}×{inH} po), bien centrée, pour qu'elle reste nette.",
 
   'form.forMe': 'Pour moi',

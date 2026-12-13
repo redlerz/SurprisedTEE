@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { getLocales } from 'expo-localization';
 import { useRouter } from 'expo-router';
-import { MAX_ARTWORK_BYTES, centeredImageSvg, imagePlacement, templateSvg, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
+import { MAX_ARTWORK_BYTES, templateSvg, transformedImageSvg, wrappedSvgBytes, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
@@ -35,6 +35,16 @@ import { payFor } from '../src/lib/pay';
 import { track } from '../src/lib/analytics';
 import { tDyn, useI18n } from '../src/i18n';
 import { checkArtwork } from '../src/i18n/errors';
+import {
+  defaultTransform,
+  effectiveDpi,
+  isDefaultTransform,
+  printQuality,
+  printSizeCm,
+  rotateQuarter,
+  type ImageTransform,
+} from '../src/lib/imageTransform';
+import { imagePlacement } from '../../supabase/functions/_shared/artwork.ts';
 import { Screen } from '../src/components/Screen';
 import { colors, fonts, hardShadow, palette, sticker, type, GARMENT_HEX, inkFor } from '../src/theme';
 
@@ -92,6 +102,11 @@ export default function CustomScreen() {
   const [kind, setKind] = useState<'png' | 'jpeg' | 'svg' | 'template'>(remembered?.kind ?? 'template');
   const [width, setWidth] = useState<number | undefined>(remembered?.width);
   const [height, setHeight] = useState<number | undefined>(remembered?.height);
+  // Where the photo sits on the print (print units). Null until a photo is picked.
+  const [photoTransform, setPhotoTransform] = useState<ImageTransform | null>(remembered?.imageTransform ?? null);
+  const [editingPhoto, setEditingPhoto] = useState(false);
+  const isPhoto = (kind === 'png' || kind === 'jpeg') && !!imageUri && !!width && !!height;
+  const placed: ImageTransform | null = isPhoto ? photoTransform ?? defaultTransform(width!, height!) : null;
   const [byteSize, setByteSize] = useState(remembered?.byteSize ?? 0);
   const [artworkPath, setArtworkPath] = useState<string | null>(remembered?.artworkPath ?? null);
   const [draft, setDraft] = useState<RecipientDraft>(() => remembered?.draft ?? emptyRecipient(initialCountry));
@@ -103,7 +118,7 @@ export default function CustomScreen() {
   const [loading, setLoading] = useState(false);
   const clientRequestId = useMemo(() => requestId(), []);
   // A changed design needs a fresh upload, so drop any artwork uploaded for the old one.
-  const designKey = `${kind}|${template}|${text}|${subtitle}|${garment}|${ink.hex}|${imageUri ?? ''}`;
+  const designKey = `${kind}|${template}|${text}|${subtitle}|${garment}|${ink.hex}|${imageUri ?? ''}|${placed ? JSON.stringify(placed) : ''}`;
   const lastDesignKey = useRef(designKey);
   useEffect(() => {
     if (lastDesignKey.current !== designKey) {
@@ -112,8 +127,8 @@ export default function CustomScreen() {
     }
   }, [designKey]);
   useEffect(() => {
-    draftMemory.setCustom({ step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft });
-  }, [step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft]);
+    draftMemory.setCustom({ step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft, imageTransform: photoTransform });
+  }, [step, template, text, subtitle, garment, textColor, imageUri, kind, width, height, byteSize, artworkPath, draft, photoTransform]);
 
   const shop = shopForCountry(draft.country);
   const currency = shop?.currency ?? 'usd';
@@ -192,6 +207,7 @@ export default function CustomScreen() {
     setWidth(asset.width);
     setHeight(asset.height);
     setByteSize(asset.fileSize ?? 1);
+    setPhotoTransform(asset.width && asset.height ? defaultTransform(asset.width, asset.height) : null);
     setTemplate('big-word');
     const check = checkArtwork({ kind: nextKind, width: asset.width, height: asset.height, byteSize: asset.fileSize ?? 1 });
     setWarning(check.warnings[0] ?? null);
@@ -237,15 +253,26 @@ export default function CustomScreen() {
       bytes = await readUri(imageUri);
       contentType = kind === 'svg' ? 'image/svg+xml' : kind === 'jpeg' ? 'image/jpeg' : 'image/png';
       extension = kind === 'jpeg' ? 'jpg' : kind;
-      // A small photo is printed smaller and centered, so the print file is the same canvas as the
-      // words templates with the photo placed on it. Big photos go up unchanged.
-      if (kind !== 'svg' && width && height && imagePlacement(width, height).mode === 'centered') {
-        const svg = new TextEncoder().encode(centeredImageSvg({ bytes, mime: contentType as 'image/png' | 'image/jpeg', width, height }));
-        // Keep the 15 MB limit: a huge small-pixel file would not fit once wrapped, so send it as it is.
-        if (svg.byteLength <= MAX_ARTWORK_BYTES) {
-          bytes = svg;
-          contentType = 'image/svg+xml';
-          extension = 'svg';
+      // The print file is the photo placed on the 3600 × 4800 canvas with the same scale, rotation and
+      // offset as the preview. A big photo that was not touched still goes up unchanged (Gelato fits it
+      // to the area, which is exactly its default placement).
+      if (kind !== 'svg' && width && height && placed) {
+        const untouched = isDefaultTransform(placed, width, height);
+        const rawIsExact = untouched && imagePlacement(width, height).mode === 'fill';
+        if (!rawIsExact) {
+          // Keep the 15 MB limit. Base64 makes the file a third bigger, so check before building it.
+          const fits = wrappedSvgBytes(bytes.byteLength) <= MAX_ARTWORK_BYTES;
+          if (fits) {
+            const svg = new TextEncoder().encode(
+              transformedImageSvg({ bytes, mime: contentType as 'image/png' | 'image/jpeg', width, height, transform: placed }),
+            );
+            bytes = svg;
+            contentType = 'image/svg+xml';
+            extension = 'svg';
+          } else if (!untouched) {
+            // Too big to wrap: the edits cannot be printed. Untouched small-pixel photos go up as they are.
+            throw new Error(t('artwork.editTooBig'));
+          }
         }
       }
     }
@@ -311,14 +338,32 @@ export default function CustomScreen() {
     }
   };
 
-  // Same size and position as the print: a small photo shows smaller and centered on the tee.
-  const imageFit = kind === 'png' || kind === 'jpeg' ? (width && height ? imagePlacement(width, height) : undefined) : undefined;
+  // Live print note for a placed photo: size in cm and how sharp it will be. Never blocks.
+  const photoNote = (() => {
+    if (!placed || !width || !height) return null;
+    const dpi = effectiveDpi(placed);
+    const size = printSizeCm(placed, width, height);
+    const quality = printQuality(dpi);
+    const key = quality === 'sharp' ? 'custom.photoSharp' : quality === 'ok' ? 'custom.photoOk' : 'custom.photoSoft';
+    return { quality, text: t(key, { cmW: size.w, cmH: size.h, dpi: Math.round(dpi) }) };
+  })();
 
   const mockup = (
     <TeeMockup
       color={garment}
       imageUri={kind === 'template' ? null : imageUri}
-      imageFit={imageFit}
+      photo={
+        placed && width && height
+          ? {
+              width,
+              height,
+              transform: placed,
+              editable: step === 'edit',
+              onChange: setPhotoTransform,
+              onEditing: setEditingPhoto,
+            }
+          : undefined
+      }
       text={kind === 'template' ? text || t('custom.yourLine') : undefined}
       ink={kind === 'template' ? ink.hex : undefined}
       subtitle={template === 'two-line' ? subtitle : undefined}
@@ -329,7 +374,7 @@ export default function CustomScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" scrollEnabled={!editingPhoto}>
         <Text style={styles.back} onPress={goBack}>{t('common.back')}</Text>
         {step === 'source' ? (
           <>
@@ -415,7 +460,18 @@ export default function CustomScreen() {
                 <Chip label={t('custom.tplChest')} selected={template === 'chest'} onPress={() => setTemplate('chest')} />
               </View>
             ) : null}
-            {warning ? <Text style={styles.warn}>{warning}</Text> : null}
+            {placed && width && height ? (
+              <>
+                <Text style={styles.hint}>{t('custom.photoHint')}</Text>
+                <View style={styles.row}>
+                  <Chip label={t('custom.rotate90')} onPress={() => setPhotoTransform(rotateQuarter(placed, width, height))} />
+                  <Chip label={t('custom.photoReset')} onPress={() => setPhotoTransform(defaultTransform(width, height))} />
+                </View>
+                {photoNote ? <Text style={[styles.warn, photoNote.quality === 'soft' && styles.warnSoft]}>{photoNote.text}</Text> : null}
+              </>
+            ) : warning ? (
+              <Text style={styles.warn}>{warning}</Text>
+            ) : null}
             <ErrorText>{error}</ErrorText>
             <Text style={styles.hint}>
               {t('custom.hint', { tee: money(teePrice('custom', currency), currency), shipping: money(FLAT_SHIPPING[currency], currency) })}
@@ -466,6 +522,7 @@ const styles = StyleSheet.create({
   swatch: { width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: palette.ink },
   swatchOn: { borderWidth: 4, transform: [{ scale: 1.12 }], ...hardShadow(3) },
   warn: { ...sticker(palette.cream, 3, 3), borderRadius: 14, padding: 12, color: colors.text, lineHeight: 20, fontFamily: fonts.bodySemi, overflow: 'hidden' },
+  warnSoft: { borderColor: palette.pink },
   card: { ...sticker(palette.white, 5, 3), padding: 16, gap: 6, marginRight: 5 },
   line: { color: colors.text, lineHeight: 22, fontFamily: fonts.body },
   hint: { color: colors.muted, lineHeight: 19, fontFamily: fonts.body, fontSize: 13 },

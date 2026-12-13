@@ -99,19 +99,68 @@ export function validateArtwork(input: ArtworkCheckInput): ArtworkCheck {
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-/** Base64 without btoa or Buffer, so it behaves the same in the app and in tests. */
+/**
+ * Base64 without btoa or Buffer, so it behaves the same in the app and in tests. Works in chunks
+ * of 48 KB so a large photo does not become millions of tiny strings.
+ */
 export function toBase64(bytes: Uint8Array): string {
-  const parts: string[] = [];
-  for (let i = 0; i < bytes.length; i += 3) {
-    const a = bytes[i];
-    const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
-    const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
-    const n = (a << 16) | (b << 8) | c;
-    parts.push(
-      BASE64[(n >> 18) & 63] + BASE64[(n >> 12) & 63] + (i + 1 < bytes.length ? BASE64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? BASE64[n & 63] : '='),
-    );
+  const chunks: string[] = [];
+  const CHUNK = 3 * 16384;
+  for (let start = 0; start < bytes.length; start += CHUNK) {
+    const end = Math.min(bytes.length, start + CHUNK);
+    const codes: number[] = [];
+    for (let i = start; i < end; i += 3) {
+      const a = bytes[i];
+      const has1 = i + 1 < end;
+      const has2 = i + 2 < end;
+      const n = (a << 16) | ((has1 ? bytes[i + 1] : 0) << 8) | (has2 ? bytes[i + 2] : 0);
+      codes.push(
+        BASE64.charCodeAt((n >> 18) & 63),
+        BASE64.charCodeAt((n >> 12) & 63),
+        has1 ? BASE64.charCodeAt((n >> 6) & 63) : 61,
+        has2 ? BASE64.charCodeAt(n & 63) : 61,
+      );
+    }
+    let text = '';
+    for (let k = 0; k < codes.length; k += 8192) text += String.fromCharCode(...codes.slice(k, k + 8192));
+    chunks.push(text);
   }
-  return parts.join('');
+  return chunks.join('');
+}
+
+/** Size of the wrapped print file for a photo of this many bytes, without building it. */
+export function wrappedSvgBytes(byteSize: number): number {
+  return Math.ceil(byteSize / 3) * 4 + 1024;
+}
+
+export type PrintTransform = { scale: number; rotation: number; x: number; y: number };
+
+const num = (value: number): string => String(Math.round(value * 1000) / 1000);
+
+/**
+ * Print file for an edited photo: the 3600 × 4800 canvas (12 × 16 in at 300 per inch) with the photo
+ * centered on its own middle, then scaled (print units per image pixel), rotated (degrees clockwise)
+ * and moved (x, y from the canvas centre). The app preview applies the same numbers.
+ */
+export function transformedImageSvg(options: {
+  bytes: Uint8Array;
+  mime: 'image/png' | 'image/jpeg';
+  width: number;
+  height: number;
+  transform: PrintTransform;
+}): string {
+  const t = options.transform;
+  const href = 'data:' + options.mime + ';base64,' + toBase64(options.bytes);
+  const group = 'translate(' + num(CANVAS_W / 2 + t.x) + ' ' + num(CANVAS_H / 2 + t.y) + ') rotate(' + num(t.rotation) + ') scale(' + num(t.scale) + ')';
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + CANVAS_W + '" height="' + CANVAS_H + '" viewBox="0 0 ' + CANVAS_W + ' ' + CANVAS_H + '">',
+    '  <rect width="100%" height="100%" fill="none"/>',
+    '  <g transform="' + group + '">',
+    '    <image x="' + num(-options.width / 2) + '" y="' + num(-options.height / 2) + '" width="' + options.width + '" height="' + options.height + '" preserveAspectRatio="none" xlink:href="' + href + '"/>',
+    '  </g>',
+    '</svg>',
+  ].join('\n');
 }
 
 /**
