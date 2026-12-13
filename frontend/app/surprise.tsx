@@ -19,6 +19,7 @@ import { requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
 import { payFor } from '../src/lib/pay';
 import { failureReason } from '../src/lib/api';
+import { trackOrderOutcome } from '../src/lib/checkoutEvents';
 import { track } from '../src/lib/analytics';
 import { useStore } from '../src/store/useStore';
 import { profileSummary, profileTitle, useI18n } from '../src/i18n';
@@ -102,9 +103,7 @@ export default function SurpriseScreen() {
         recipient: recipientPayload(draft),
       });
       draftMemory.clear();
-      if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
-        track('order_completed', { amount: total / 100, currency, mode: 'surprise', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
-      }
+      trackOrderOutcome(order, { amount: total / 100, currency, mode: 'surprise', isGift: draft.forWhom === 'gift', isGuest: session.guest });
       if (['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
         router.replace(`/order/${order.id}`);
       } else {
@@ -147,7 +146,7 @@ export default function SurpriseScreen() {
               <Text style={styles.price}>{money(total, currency)}</Text>
               <Text style={styles.hint}>{t('surprise.breakdown', { tee: money(teePrice('surprise', currency), currency), shipping: money(FLAT_SHIPPING[currency], currency) })}</Text>
             </View>
-            <GuestCheckout mode="surprise" />
+            <GuestCheckout mode="surprise" disabled={loading} />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton
               label={auth.configured ? t('checkout.pay', { total: money(total, currency) }) : t('checkout.paySandbox', { total: money(total, currency) })}

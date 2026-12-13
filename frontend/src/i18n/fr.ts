@@ -152,6 +152,7 @@ export const fr: Record<Key, string> = {
   'checkout.paySandbox': 'Payer en mode test {total}',
   'checkout.placeFailed': 'Impossible de passer la commande. Réessaie dans un instant.',
   'checkout.paymentNotCompleted': "Le paiement n'a pas été finalisé.",
+  'checkout.sessionChanged': "Tu t'es connecté(e) pendant le paiement, donc cette commande n'a pas pu être confirmée. Rien n'est perdu : reviens en arrière et paie à nouveau. Si tu as été débité(e), écris-nous et on règle ça.",
   'checkout.guestTitle': 'Pas besoin de compte',
   'checkout.guestCopy': "Tu commandes en invité. Stripe te demandera ta carte à l'écran suivant. Tu veux garder tes commandes ? Connecte-toi d'abord avec Google.",
   'checkout.guestGoogle': 'Continuer avec Google',

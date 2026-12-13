@@ -154,6 +154,7 @@ export const en = {
   'checkout.paySandbox': 'Pay in sandbox {total}',
   'checkout.placeFailed': 'Could not place the order. Please try again.',
   'checkout.paymentNotCompleted': 'Payment was not completed.',
+  'checkout.sessionChanged': 'You signed in while checking out, so this order could not be confirmed. Nothing was lost: go back and pay again. If you were charged, write to us and we will sort it out.',
   'checkout.guestTitle': 'No account needed',
   'checkout.guestCopy': 'You are checking out as a guest. Stripe asks for your card on the next screen. Want your orders saved? Sign in with Google first.',
   'checkout.guestGoogle': 'Continue with Google',

@@ -8,9 +8,9 @@ import { colors, fonts, palette, sticker } from '../theme';
 
 /**
  * Shown on the last step for shoppers without an account. Guest checkout is the default;
- * Google stays one tap away for anyone who wants their orders under an account.
+ * Google stays one tap away for anyone who wants their orders under an account (not while paying).
  */
-export function GuestCheckout({ mode }: { mode: 'surprise' | 'custom' }) {
+export function GuestCheckout({ mode, disabled = false }: { mode: 'surprise' | 'custom'; disabled?: boolean }) {
   const auth = useAuth();
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,11 @@ export function GuestCheckout({ mode }: { mode: 'surprise' | 'custom' }) {
         label={t('checkout.guestGoogle')}
         secondary
         loading={busy}
+        disabled={disabled}
         onPress={() => {
+          // Signing in with Google replaces the guest session. While an order is being placed that would
+          // leave the order, its payment and its artwork under the old guest user.
+          if (disabled) return;
           setError(null);
           setBusy(true);
           track('checkout_google_tapped', { mode });

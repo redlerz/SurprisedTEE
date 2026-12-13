@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { getLocales } from 'expo-localization';
 import { useRouter } from 'expo-router';
-import { MAX_ARTWORK_BYTES, templateSvg, transformedImageSvg, wrappedSvgBytes, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
+import { MAX_ARTWORK_BYTES, templateSvg, transformedImageSvg, validateArtwork, wrappedSvgBytes, type TemplateId } from '../../supabase/functions/_shared/artwork.ts';
 import { FLAT_SHIPPING, teePrice } from '../../supabase/functions/_shared/pricing.ts';
 import { shopForCountry } from '../../supabase/functions/_shared/regions.ts';
 import { GARMENT_COLORS, type GarmentColor } from '../../supabase/functions/_shared/types.ts';
@@ -28,6 +28,8 @@ import { TeeMockup } from '../src/components/TeeMockup';
 import { GuestCheckout } from '../src/components/GuestCheckout';
 import { Chip, ErrorText, Field, PrimaryButton, Subtitle, Title } from '../src/components/ui';
 import { failureReason, uploadArtwork } from '../src/lib/api';
+import { trackOrderOutcome } from '../src/lib/checkoutEvents';
+import { artworkOwnedBy, artworkReason, photoResultProps } from '../src/lib/checkoutFlow';
 import { useAuth } from '../src/lib/auth';
 import { isSupabaseConfigured, requestId } from '../src/lib/config';
 import { draftMemory } from '../src/lib/draftMemory';
@@ -212,6 +214,17 @@ export default function CustomScreen() {
     const check = checkArtwork({ kind: nextKind, width: asset.width, height: asset.height, byteSize: asset.fileSize ?? 1 });
     setWarning(check.warnings[0] ?? null);
     setError(check.ok ? null : check.errors[0]);
+    // Same check with the shared English messages, so the reason is a stable code.
+    const raw = validateArtwork({ kind: nextKind, width: asset.width, height: asset.height, byteSize: asset.fileSize ?? 1 });
+    track('photo_upload_result', photoResultProps({
+      stage: 'pick',
+      ok: check.ok,
+      reason: artworkReason(raw.errors[0]),
+      kind: nextKind,
+      width: asset.width,
+      height: asset.height,
+      bytes: asset.fileSize ?? null,
+    }));
     setStep('edit');
   };
 
@@ -280,6 +293,21 @@ export default function CustomScreen() {
     return uploadArtwork(bytes, contentType, extension);
   };
 
+  // Reports whether the print file made it to storage. Sizes and a short reason only.
+  const uploadWithEvent = async (userId: string): Promise<string> => {
+    const base = { stage: 'upload' as const, kind, width, height, bytes: byteSize, edited: Boolean(placed && width && height && !isDefaultTransform(placed, width, height)) };
+    try {
+      const path = await prepareFile(userId);
+      track('photo_upload_result', photoResultProps({ ...base, ok: true }));
+      return path;
+    } catch (err) {
+      const raw = err as { code?: unknown; message?: unknown } | null;
+      const reason = typeof raw?.code === 'string' ? raw.code : typeof raw?.message === 'string' ? raw.message.slice(0, 60) : 'unknown';
+      track('photo_upload_result', photoResultProps({ ...base, ok: false, reason }));
+      throw err;
+    }
+  };
+
   const toCheckout = () => {
     if (kind === 'template' && text.trim().length < 1) {
       setError(t('custom.addWords'));
@@ -307,7 +335,8 @@ export default function CustomScreen() {
         router.push({ pathname: '/auth', params: { next: '/custom' } });
         return;
       }
-      const path = artworkPath ?? (await prepareFile(session.id));
+      // A file uploaded by another user (a guest who has since signed in) is refused by create-tee-order.
+      const path = artworkPath && artworkOwnedBy(artworkPath, session.id) ? artworkPath : await uploadWithEvent(session.id);
       setArtworkPath(path);
       track('checkout_started', { amount: total / 100, currency, mode: 'custom', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
       started = true;
@@ -323,9 +352,7 @@ export default function CustomScreen() {
         recipient: recipientPayload(draft),
       });
       draftMemory.clear();
-      if (!['pending_payment', 'cancelled', 'failed'].includes(order.status)) {
-        track('order_completed', { amount: total / 100, currency, mode: 'custom', is_gift: draft.forWhom === 'gift', is_guest: session.guest });
-      }
+      trackOrderOutcome(order, { amount: total / 100, currency, mode: 'custom', isGift: draft.forWhom === 'gift', isGuest: session.guest });
       router.replace(`/order/${order.id}`);
     } catch (err) {
       if (started) {
@@ -495,7 +522,7 @@ export default function CustomScreen() {
               <Text style={styles.price}>{money(total, currency)}</Text>
               {draft.forWhom === 'gift' ? <Text style={styles.hint}>{t('custom.giftNote')}</Text> : null}
             </View>
-            <GuestCheckout mode="custom" />
+            <GuestCheckout mode="custom" disabled={loading} />
             <ErrorText>{error}</ErrorText>
             <PrimaryButton
               label={auth.configured ? t('checkout.pay', { total: money(total, currency) }) : t('checkout.paySandbox', { total: money(total, currency) })}

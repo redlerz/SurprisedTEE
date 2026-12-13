@@ -9,6 +9,7 @@ import {
   demoSaveProfile,
 } from './demo';
 import { supabase } from './supabase';
+import { failureProps, type EventProps } from './checkoutFlow';
 import { t } from '../i18n';
 import { serverMessage } from '../i18n/errors';
 import { PUBLIC_ORDER_COLUMNS, PUBLIC_ORDER_COLUMNS_WITH_TEXT_COLOR, toPublicOrder, type PublicOrder } from '../../../supabase/functions/_shared/orderModel.ts';
@@ -20,13 +21,16 @@ export class ApiError extends Error {
   code: string | null;
   field: string | null;
   fn: string;
-  constructor(message: string, opts: { status?: number | null; code?: string | null; field?: string | null; fn: string }) {
+  /** Extra non-personal detail for analytics, e.g. what the Stripe browser returned. */
+  detail: string | null;
+  constructor(message: string, opts: { status?: number | null; code?: string | null; field?: string | null; fn: string; detail?: string | null }) {
     super(message);
     this.name = 'ApiError';
     this.status = opts.status ?? null;
     this.code = opts.code ?? null;
     this.field = opts.field ?? null;
     this.fn = opts.fn;
+    this.detail = opts.detail ?? null;
   }
 }
 
@@ -80,11 +84,27 @@ async function invoke<T>(name: string, body: unknown): Promise<T> {
 }
 
 /** A short, non-personal reason for analytics. Server codes are static strings. */
-export function failureReason(err: unknown): { status: number | null; reason: string; step: string } {
+export function failureReason(err: unknown): EventProps {
   if (err instanceof ApiError) {
-    return { status: err.status, reason: err.code ?? `${err.fn}_error`, step: err.fn };
+    return failureProps({
+      status: err.status,
+      reason: err.code ?? `${err.fn}_error`,
+      step: err.fn,
+      detail: err.detail,
+      errorName: err.name,
+      rawCode: err.code,
+      message: err.message,
+    });
   }
-  return { status: null, reason: 'client_error', step: 'app' };
+  const raw = err as { name?: unknown; code?: unknown; message?: unknown } | null;
+  return failureProps({
+    status: null,
+    reason: 'client_error',
+    step: 'app',
+    errorName: typeof raw?.name === 'string' ? raw.name : null,
+    rawCode: typeof raw?.code === 'string' ? raw.code : null,
+    message: raw?.message,
+  });
 }
 
 export async function saveProfile(profile: StyleProfile): Promise<void> {
