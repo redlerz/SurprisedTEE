@@ -1,72 +1,75 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '../../src/i18n';
+import { colors, fonts, hardShadow, palette } from '../../src/theme';
+
+function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focused: boolean }) {
+  return (
+    <View style={[styles.icon, focused && styles.iconOn]}>
+      <Ionicons name={name} color={palette.ink} size={22} />
+    </View>
+  );
+}
 
 export default function TabLayout() {
+  // Edge-to-edge is on, so the tab bar must sit above the phone's navigation bar.
+  const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#FF3366',
-        tabBarInactiveTintColor: '#8E8E93',
-        tabBarShowLabel: false,
+        sceneStyle: { backgroundColor: colors.bg },
+        tabBarActiveTintColor: palette.ink,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontFamily: fonts.bodyBold, fontSize: 11, marginTop: 3 },
         tabBarStyle: {
-          backgroundColor: '#000000',
-          borderTopWidth: 0,
-          height: Platform.OS === 'ios' ? 100 : 105,
-          paddingBottom: Platform.OS === 'ios' ? 34 : 38,
-          paddingTop: 14,
+          backgroundColor: palette.white,
+          borderTopColor: palette.ink,
+          borderTopWidth: 4,
+          height: 64 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "home" : "home-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: t('tab.create'),
+          tabBarIcon: ({ focused }) => <TabIcon name={focused ? 'shirt' : 'shirt-outline'} focused={focused} />,
         }}
       />
       <Tabs.Screen
-        name="subscribe"
+        name="orders"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ 
-              alignItems: 'center',
-              backgroundColor: focused ? '#FF3366' : 'transparent',
-              width: 50,
-              height: 50,
-              borderRadius: 25,
-              justifyContent: 'center',
-            }}>
-              <Ionicons name="shirt" size={26} color={focused ? '#FFFFFF' : color} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="gift"
-        options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "gift" : "gift-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: t('tab.orders'),
+          tabBarIcon: ({ focused }) => <TabIcon name={focused ? 'cube' : 'cube-outline'} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{ alignItems: 'center' }}>
-              <Ionicons name={focused ? "person" : "person-outline"} size={26} color={color} />
-            </View>
-          ),
+          title: t('tab.profile'),
+          tabBarIcon: ({ focused }) => <TabIcon name={focused ? 'person' : 'person-outline'} focused={focused} />,
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  icon: {
+    width: 54,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'transparent',
+  },
+  iconOn: { backgroundColor: palette.sun, borderColor: palette.ink, ...hardShadow(2) },
+});

@@ -1,0 +1,25 @@
+project_id = "ysufoybtedggytbxpgav"
+
+[functions.create-tee-order]
+verify_jwt = true
+
+[functions.create-tee-checkout]
+verify_jwt = true
+
+[functions.confirm-mock-payment]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.stripe-tee-webhook]
+verify_jwt = false
+
+[functions.gelato-webhook]
+verify_jwt = false
+
+[functions.request-account-deletion]
+verify_jwt = false
+
+[functions.checkout-return]
+verify_jwt = false

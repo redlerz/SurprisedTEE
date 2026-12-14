@@ -117,3 +117,9 @@ website/node_modules/@next/swc-linux-arm64-gnu/next-swc.linux-arm64-gnu.node
 credentials.json
 *.key
 .credentials
+
+# Local tooling
+.metro-cache/
+.expo/
+play-service-account.json
+supabase/.temp/

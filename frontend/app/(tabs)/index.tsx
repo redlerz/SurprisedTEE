@@ -1,350 +1,277 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useCallback, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { teePrice } from '../../../supabase/functions/_shared/pricing.ts';
+import type { Currency, OrderMode } from '../../../supabase/functions/_shared/types.ts';
+import { useAuth } from '../../src/lib/auth';
+import { track } from '../../src/lib/analytics';
+import { useDisplayCurrency } from '../../src/lib/currency';
+import { useI18n, type Key } from '../../src/i18n';
+import { ARCHETYPE_EMOJI, archetypeFor } from '../../src/lib/archetype';
+import { nextTeaser } from '../../src/lib/teasers';
 import { useStore } from '../../src/store/useStore';
+import { Screen } from '../../src/components/Screen';
+import { FlipWordsTee, LivingTee, RotatingHeadline, ShakeHint, ShakeSensor, useHomeMotion } from '../../src/components/HomeFun';
+import { HowItWorks } from '../../src/components/HowItWorks';
+import { Wordmark } from '../../src/components/Wordmark';
+import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
 
-const { width, height } = Dimensions.get('window');
-
-export default function HomeScreen() {
-  const router = useRouter();
-  const { loadUserFromStorage } = useStore();
-
-  useEffect(() => {
-    loadUserFromStorage();
-  }, []);
-
+function Chip({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
   return (
-    <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Hero Section */}
-        <LinearGradient
-          colors={['#1a1a1a', '#0a0a0a']}
-          style={styles.heroSection}
-        >
-          <SafeAreaView edges={['top']}>
-            <View style={styles.heroContent}>
-              {/* Logo/Brand */}
-              <View style={styles.logoContainer}>
-                <View style={styles.logoIcon}>
-                  <Ionicons name="shirt" size={32} color="#FF3366" />
-                </View>
-              </View>
-              
-              <Text style={styles.brandName}>SURPRISE</Text>
-              <Text style={styles.brandNameAccent}>tee</Text>
-              
-              <Text style={styles.tagline}>Mystery tees. Monthly drops.</Text>
-
-              {/* Main CTA */}
-              <TouchableOpacity 
-                style={styles.ctaButton}
-                onPress={() => router.push('/(tabs)/subscribe')}
-                activeOpacity={0.9}
-              >
-                <LinearGradient
-                  colors={['#FF3366', '#FF6B6B']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.ctaGradient}
-                >
-                  <Ionicons name="flash" size={22} color="#FFFFFF" />
-                  <Text style={styles.ctaText}>DROP ME TEES</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
-          </SafeAreaView>
-        </LinearGradient>
-
-        {/* Quick Stats */}
-        <View style={styles.statsRow}>
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>1-3</Text>
-            <Text style={styles.statLabel}>tees/mo</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>XS-XXL</Text>
-            <Text style={styles.statLabel}>sizes</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>100%</Text>
-            <Text style={styles.statLabel}>surprise</Text>
-          </View>
-        </View>
-
-        {/* How It Works - Visual */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>HOW IT WORKS</Text>
-          
-          <View style={styles.stepsContainer}>
-            <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#FF336620' }]}>
-                <Ionicons name="resize-outline" size={28} color="#FF3366" />
-              </View>
-              <Text style={styles.stepText}>Pick size</Text>
-            </View>
-            
-            <Ionicons name="chevron-forward" size={20} color="#333" />
-            
-            <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#00D4AA20' }]}>
-                <Ionicons name="card-outline" size={28} color="#00D4AA" />
-              </View>
-              <Text style={styles.stepText}>Subscribe</Text>
-            </View>
-            
-            <Ionicons name="chevron-forward" size={20} color="#333" />
-            
-            <View style={styles.step}>
-              <View style={[styles.stepIcon, { backgroundColor: '#7C4DFF20' }]}>
-                <Ionicons name="gift-outline" size={28} color="#7C4DFF" />
-              </View>
-              <Text style={styles.stepText}>Unwrap</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Gift Card Banner */}
-        <TouchableOpacity 
-          style={styles.giftBanner}
-          onPress={() => router.push('/(tabs)/gift')}
-          activeOpacity={0.9}
-        >
-          <LinearGradient
-            colors={['#7C4DFF', '#448AFF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.giftGradient}
-          >
-            <View style={styles.giftContent}>
-              <View>
-                <Text style={styles.giftTitle}>GIFT A FRIEND</Text>
-                <Text style={styles.giftSubtitle}>3, 6, or 12 months</Text>
-              </View>
-              <View style={styles.giftIconCircle}>
-                <Ionicons name="gift" size={28} color="#7C4DFF" />
-              </View>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* Features Pills */}
-        <View style={styles.pillsContainer}>
-          <View style={styles.pill}>
-            <Ionicons name="leaf" size={16} color="#00D4AA" />
-            <Text style={styles.pillText}>Premium cotton</Text>
-          </View>
-          <View style={styles.pill}>
-            <Ionicons name="airplane" size={16} color="#FF3366" />
-            <Text style={styles.pillText}>Free shipping</Text>
-          </View>
-          <View style={styles.pill}>
-            <Ionicons name="close-circle" size={16} color="#7C4DFF" />
-            <Text style={styles.pillText}>Cancel anytime</Text>
-          </View>
-        </View>
-
-        <View style={styles.bottomPadding} />
-      </ScrollView>
+    <View style={styles.chip}>
+      <Ionicons name={icon} size={14} color={palette.ink} />
+      <Text style={styles.chipText}>{label}</Text>
     </View>
   );
 }
 
+function PriceRow({ mode, currency }: { mode: OrderMode; currency: Currency }) {
+  const { t, fromPrice } = useI18n();
+  const price = fromPrice(teePrice(mode, currency), currency);
+  return (
+    <View style={styles.bottom} pointerEvents="none">
+      <View style={styles.price} accessibilityLabel={t('home.fromA11y', { price })}>
+        <Text style={styles.priceFrom}>{t('home.from')}</Text>
+        <Text style={styles.priceValue}>{price}</Text>
+      </View>
+      <View style={styles.go}>
+        <Ionicons name="arrow-forward" size={22} color={palette.sun} />
+      </View>
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const router = useRouter();
+  const profile = useStore((state) => state.profile);
+  const auth = useAuth();
+  const currency = useDisplayCurrency();
+  const { t, fromPrice } = useI18n();
+  const resetQuiz = useStore((state) => state.resetQuiz);
+  const motion = useHomeMotion();
+  const archetype = profile ? archetypeFor(profile) : null;
+  const archetypeName = archetype ? t(`archetype.${archetype}.name` as Key) : '';
+  const [poke, setPoke] = useState(0);
+  const [idea, setIdea] = useState<number | null>(null);
+
+  const showHint = useCallback((source: 'shake' | 'long_press') => {
+    setIdea((current) => {
+      const next = nextTeaser(current);
+      track('home_shake_hint', { source, reroll: current !== null });
+      return next;
+    });
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+  }, []);
+  const onShake = useCallback(() => showHint('shake'), [showHint]);
+
+  const pokeTee = () => {
+    setPoke((n) => n + 1);
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  };
+
+  const retake = () => {
+    track('home_badge_retake', { archetype });
+    void resetQuiz();
+    router.push('/quiz');
+  };
+
+  return (
+    <Screen edges={['top']}>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="image"
+            accessibilityLabel="SURPRISE tee"
+            accessibilityHint={t('home.wordmarkHint')}
+            onLongPress={() => showHint('long_press')}
+            delayLongPress={450}
+          >
+            <Wordmark height={38} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.profileA11y')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.profileBtn, pressed && styles.pressedSmall]}
+            onPress={() => router.push('/profile')}
+          >
+            <Ionicons name="person-outline" size={22} color={palette.ink} />
+          </Pressable>
+        </View>
+        <RotatingHeadline active={motion.active} still={motion.still} />
+        <Text style={styles.explainer}>{t('home.explainer')}</Text>
+        <View style={styles.chips}>
+          <Chip icon="checkmark" label={t('home.chipNoSub')} />
+          <Chip icon="globe-outline" label={t('home.chipShips')} />
+        </View>
+        {!auth.configured ? (
+          <View style={styles.banner}>
+            <Text style={styles.bannerText}>
+              {t('home.demoBanner')}
+            </Text>
+          </View>
+        ) : null}
+        <HowItWorks style={styles.howHome} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            archetype
+              ? t('home.badge.a11y', { name: archetypeName, price: fromPrice(teePrice('surprise', currency), currency) })
+              : t('home.surprise.a11y', { price: fromPrice(teePrice('surprise', currency), currency) })
+          }
+          style={({ pressed }) => [styles.card, { backgroundColor: palette.mint }, pressed && styles.pressed]}
+          onPressIn={pokeTee}
+          onPress={() => { track('mode_selected', { mode: 'surprise' }); router.push(profile ? '/surprise' : '/quiz'); }}
+        >
+          <View style={styles.cardText}>
+            <Text style={styles.kicker}>{t('home.surprise.kicker')}</Text>
+            <Text style={styles.cardTitle}>{t('home.surprise.title')}</Text>
+            {archetype ? (
+              <>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeEmoji}>{ARCHETYPE_EMOJI[archetype]}</Text>
+                  <Text style={styles.badgeName}>{archetypeName}</Text>
+                </View>
+                <Text style={styles.cardCopy}>{t('home.badge.sealed')}</Text>
+                <Pressable accessibilityRole="link" hitSlop={8} onPress={retake} style={styles.retake}>
+                  <Ionicons name="refresh" size={13} color={palette.ink} />
+                  <Text style={styles.retakeText}>{t('home.badge.retake')}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.cardCopy} numberOfLines={3}>{t('home.surprise.copyQuiz')}</Text>
+            )}
+          </View>
+          <View style={[styles.art, { transform: [{ rotate: '7deg' }] }]} pointerEvents="none">
+            <LivingTee size={164} active={motion.active} still={motion.still} poke={poke} />
+          </View>
+          <PriceRow mode="surprise" currency={currency} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.custom.a11y', { price: fromPrice(teePrice('custom', currency), currency) })}
+          style={({ pressed }) => [styles.card, { backgroundColor: palette.lilac }, pressed && styles.pressed]}
+          onPress={() => { track('mode_selected', { mode: 'custom' }); router.push('/custom'); }}
+        >
+          <View style={styles.cardText}>
+            <Text style={styles.kicker}>{t('home.custom.kicker')}</Text>
+            <Text style={styles.cardTitle}>{t('home.custom.title')}</Text>
+            <Text style={styles.cardCopy} numberOfLines={3}>{t('home.custom.copy')}</Text>
+          </View>
+          <View style={[styles.art, { transform: [{ rotate: '-6deg' }] }]} pointerEvents="none">
+            <FlipWordsTee size={164} active={motion.active} still={motion.still} />
+          </View>
+          <PriceRow mode="custom" currency={currency} />
+        </Pressable>
+      </ScrollView>
+      {motion.active ? <ShakeSensor onShake={onShake} /> : null}
+      <ShakeHint
+        visible={idea !== null}
+        idea={idea ?? 0}
+        goLabel={profile ? t('home.shake.goOrder') : t('home.shake.goQuiz')}
+        onAnother={() => showHint(idea === null ? 'long_press' : 'shake')}
+        onGo={() => {
+          setIdea(null);
+          router.push(profile ? '/surprise' : '/quiz');
+        }}
+        onClose={() => setIdea(null)}
+      />
+    </Screen>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  scrollContent: {
-    paddingBottom: 100,
-  },
-  heroSection: {
-    minHeight: height * 0.55,
-    paddingHorizontal: 24,
-  },
-  heroContent: {
-    flex: 1,
+  body: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 },
+  header: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  profileBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: palette.white,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 40,
-    paddingBottom: 40,
+    ...hardShadow(3),
   },
-  logoContainer: {
-    marginBottom: 24,
-  },
-  logoIcon: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: '#1a1a1a',
-    borderWidth: 2,
-    borderColor: '#FF3366',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  brandName: {
-    fontSize: 52,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 8,
-    marginBottom: -10,
-  },
-  brandNameAccent: {
-    fontSize: 52,
-    fontWeight: '900',
-    color: '#FF3366',
-    letterSpacing: 8,
-    marginBottom: 16,
-  },
-  tagline: {
-    fontSize: 16,
-    color: '#666',
-    letterSpacing: 2,
-    marginBottom: 40,
-    textTransform: 'uppercase',
-  },
-  ctaButton: {
-    borderRadius: 30,
-    overflow: 'hidden',
-  },
-  ctaGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 18,
-    paddingHorizontal: 36,
-    gap: 10,
-  },
-  ctaText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 2,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 28,
-    paddingHorizontal: 24,
-    backgroundColor: '#111',
-    marginHorizontal: 16,
-    marginTop: -30,
-    borderRadius: 20,
-    gap: 24,
-  },
-  statItem: {
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: '#222',
-  },
-  section: {
-    padding: 24,
-    paddingTop: 32,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#666',
-    letterSpacing: 3,
-    marginBottom: 24,
-  },
-  stepsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-  },
-  step: {
-    alignItems: 'center',
-    gap: 10,
-  },
-  stepIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  giftBanner: {
-    marginHorizontal: 16,
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  giftGradient: {
-    padding: 24,
-  },
-  giftContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  giftTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 1,
-  },
-  giftSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-    marginTop: 4,
-  },
-  giftIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pillsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  pill: {
+  pressedSmall: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: `1px 1px 0px ${palette.ink}` },
+  badge: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#151515',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#222',
+    backgroundColor: palette.white,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    borderRadius: 14,
+    paddingVertical: 3,
+    paddingLeft: 7,
+    paddingRight: 10,
+    maxWidth: '100%',
+    transform: [{ rotate: '-2deg' }],
+    ...hardShadow(3),
   },
-  pillText: {
-    fontSize: 13,
-    color: '#999',
-    fontWeight: '500',
+  badgeEmoji: { fontSize: 17 },
+  badgeName: { fontFamily: fonts.display, fontSize: 17, lineHeight: 21, color: colors.text, flexShrink: 1 },
+  retake: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  retakeText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text, textDecorationLine: 'underline' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: palette.white,
+    borderWidth: 2.5,
+    borderColor: palette.ink,
+    borderRadius: 999,
+    paddingLeft: 8,
+    paddingRight: 10,
+    paddingVertical: 3,
+    ...hardShadow(2),
   },
-  bottomPadding: {
-    height: 20,
+  chipText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text },
+  banner: { ...sticker(palette.cream, 4, 3), borderRadius: 16, padding: 12, marginTop: 16 },
+  bannerText: { color: colors.text, lineHeight: 19, fontFamily: fonts.body, fontSize: 13 },
+  card: { ...sticker(palette.white, 7, 4), padding: 18, minHeight: 224, marginTop: 16, marginRight: 7, overflow: 'visible' },
+  pressed: { transform: [{ translateX: 4 }, { translateY: 4 }], boxShadow: `3px 3px 0px ${palette.ink}` },
+  cardText: { width: '60%', gap: 8, zIndex: 2 },
+  kicker: type.kicker,
+  cardTitle: { fontFamily: fonts.display, fontSize: 27, lineHeight: 28, color: colors.text },
+  cardCopy: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.text },
+  bottom: {
+    marginTop: 'auto',
+    paddingTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 3,
   },
+  price: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+    backgroundColor: palette.white,
+    borderWidth: 3,
+    borderColor: palette.ink,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    ...hardShadow(3),
+  },
+  priceFrom: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.text },
+  priceValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
+  go: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: palette.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '3px 3px 0px rgba(20,20,20,0.35)',
+  },
+  art: { position: 'absolute', right: -10, top: 8, zIndex: 1 },
+  explainer: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 8 },
+  howHome: { marginTop: 14 },
 });

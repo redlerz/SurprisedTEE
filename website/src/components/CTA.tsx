@@ -7,7 +7,7 @@ export default function CTA() {
             Ready for Your First <span className="gradient-text">Surprise?</span>
           </h2>
           <p className="text-xl text-gray-400 mb-8 max-w-2xl mx-auto">
-            Join thousands of happy subscribers who've ditched boring wardrobes for monthly surprises.
+            Order a tee when you want one. We don't publish subscriber counts.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a href="https://play.google.com/store" target="_blank" className="btn-primary flex items-center justify-center gap-2">

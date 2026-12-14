@@ -1,25 +1,56 @@
 {
   "cli": {
-    "version": ">= 3.0.0"
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ysufoybtedggytbxpgav.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzdWZveWJ0ZWRnZ3l0YnhwZ2F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTcxMTYsImV4cCI6MjExMTc3MzExNn0.xVd5Wjn4zZS7-wjDJb7HOLrRiL0-lIMtPVf9fckqt8c",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "429131389070-mmaa19ji9bml9vrc0jpmvbp2rqecm97m.apps.googleusercontent.com",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_khLYt65Tg9JWAewqZxRE6zjuvAXgHB8DqXzcauhof88F",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
+      }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ysufoybtedggytbxpgav.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzdWZveWJ0ZWRnZ3l0YnhwZ2F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTcxMTYsImV4cCI6MjExMTc3MzExNn0.xVd5Wjn4zZS7-wjDJb7HOLrRiL0-lIMtPVf9fckqt8c",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "429131389070-mmaa19ji9bml9vrc0jpmvbp2rqecm97m.apps.googleusercontent.com",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_khLYt65Tg9JWAewqZxRE6zjuvAXgHB8DqXzcauhof88F",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
       }
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
-      }
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ysufoybtedggytbxpgav.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzdWZveWJ0ZWRnZ3l0YnhwZ2F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTcxMTYsImV4cCI6MjExMTc3MzExNn0.xVd5Wjn4zZS7-wjDJb7HOLrRiL0-lIMtPVf9fckqt8c",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "429131389070-mmaa19ji9bml9vrc0jpmvbp2rqecm97m.apps.googleusercontent.com",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_khLYt65Tg9JWAewqZxRE6zjuvAXgHB8DqXzcauhof88F",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
+      },
+      "autoIncrement": true
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }

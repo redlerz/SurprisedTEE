@@ -1,73 +1,82 @@
-import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { User, Size } from '../types';
+import { create } from 'zustand';
+import { buildStyleProfile } from '../../../supabase/functions/_shared/quiz.ts';
+import type { QuizAnswers, StyleProfile } from '../../../supabase/functions/_shared/types.ts';
 
-interface AppState {
-  user: User | null;
-  selectedSize: Size;
-  onboardingViewCount: number;
-  setUser: (user: User | null) => void;
-  setSelectedSize: (size: Size) => void;
-  incrementOnboardingCount: () => void;
-  resetOnboarding: () => void;
-  shouldShowOnboarding: () => boolean;
-  clearUser: () => void;
-  loadUserFromStorage: () => Promise<void>;
+const KEY = 'st:quiz';
+
+type Persisted = { quizSeen: boolean; answers: Partial<QuizAnswers>; profile: StyleProfile | null };
+
+type Store = Persisted & {
+  ready: boolean;
+  hydrate: () => Promise<void>;
+  setAnswers: (patch: Partial<QuizAnswers>) => void;
+  finishQuiz: () => StyleProfile | null;
+  adoptProfile: (profile: StyleProfile) => Promise<void>;
+  markQuizSeen: () => Promise<void>;
+  resetQuiz: () => Promise<void>;
+};
+
+async function persist(state: Persisted) {
+  await AsyncStorage.setItem(KEY, JSON.stringify(state));
 }
 
-// Show onboarding on first 2 app launches
-const MAX_ONBOARDING_VIEWS = 2;
+export const useStore = create<Store>((set, get) => ({
+  ready: false,
+  quizSeen: false,
+  answers: {},
+  profile: null,
 
-export const useStore = create<AppState>((set, get) => ({
-  user: null,
-  selectedSize: 'L',
-  onboardingViewCount: 0,
-  
-  setUser: (user) => {
-    set({ user });
-    if (user) {
-      AsyncStorage.setItem('user', JSON.stringify(user));
-    }
-  },
-  
-  setSelectedSize: (size) => set({ selectedSize: size }),
-  
-  incrementOnboardingCount: () => {
-    const newCount = get().onboardingViewCount + 1;
-    set({ onboardingViewCount: newCount });
-    AsyncStorage.setItem('onboardingViewCount', JSON.stringify(newCount));
-  },
-  
-  resetOnboarding: () => {
-    set({ onboardingViewCount: 0 });
-    AsyncStorage.setItem('onboardingViewCount', '0');
-  },
-  
-  shouldShowOnboarding: () => {
-    return get().onboardingViewCount < MAX_ONBOARDING_VIEWS;
-  },
-  
-  clearUser: () => {
-    set({ user: null });
-    AsyncStorage.removeItem('user');
-  },
-  
-  loadUserFromStorage: async () => {
+  hydrate: async () => {
     try {
-      const [userJson, countJson] = await Promise.all([
-        AsyncStorage.getItem('user'),
-        AsyncStorage.getItem('onboardingViewCount'),
-      ]);
-      
-      if (userJson) {
-        set({ user: JSON.parse(userJson) });
+      const raw = await AsyncStorage.getItem(KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Persisted;
+        set({ ...saved, ready: true });
+        return;
       }
-      
-      if (countJson) {
-        set({ onboardingViewCount: JSON.parse(countJson) });
-      }
-    } catch (error) {
-      console.error('Error loading from storage:', error);
+    } catch {
+      // Ignore a corrupt local quiz and start again.
     }
+    set({ ready: true });
+  },
+
+  setAnswers: (patch) => {
+    const answers = { ...get().answers, ...patch };
+    set({ answers });
+    void persist({ quizSeen: get().quizSeen, answers, profile: get().profile });
+  },
+
+  finishQuiz: () => {
+    const answers = get().answers;
+    if (
+      !answers.colours?.length ||
+      !answers.vibe ||
+      !answers.avoid ||
+      !answers.occasion ||
+      !answers.boldness ||
+      !answers.fit
+    ) {
+      return null;
+    }
+    const profile = buildStyleProfile(answers as QuizAnswers);
+    set({ profile, quizSeen: true });
+    void persist({ quizSeen: true, answers, profile });
+    return profile;
+  },
+
+  adoptProfile: async (profile) => {
+    set({ profile, quizSeen: true, answers: profile });
+    await persist({ quizSeen: true, answers: profile, profile });
+  },
+
+  markQuizSeen: async () => {
+    set({ quizSeen: true });
+    await persist({ quizSeen: true, answers: get().answers, profile: get().profile });
+  },
+
+  resetQuiz: async () => {
+    set({ answers: {}, profile: null });
+    await persist({ quizSeen: true, answers: {}, profile: null });
   },
 }));
