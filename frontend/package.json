@@ -17,6 +17,7 @@
     "test:text-layout": "node --experimental-strip-types --test ../tests/text-layout.test.ts",
     "test:image-transform": "node --experimental-strip-types --test ../tests/image-transform.test.ts",
     "test:checkout-flow": "node --experimental-strip-types --test ../tests/checkout-flow.test.ts",
+    "test:welcome": "node --experimental-strip-types --test ../tests/welcome.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

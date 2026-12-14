@@ -14,6 +14,7 @@ import { nextTeaser } from '../../src/lib/teasers';
 import { useStore } from '../../src/store/useStore';
 import { Screen } from '../../src/components/Screen';
 import { FlipWordsTee, LivingTee, RotatingHeadline, ShakeHint, ShakeSensor, useHomeMotion } from '../../src/components/HomeFun';
+import { HowItWorks } from '../../src/components/HowItWorks';
 import { Wordmark } from '../../src/components/Wordmark';
 import { colors, fonts, hardShadow, palette, sticker, type } from '../../src/theme';
 
@@ -41,12 +42,6 @@ function PriceRow({ mode, currency }: { mode: OrderMode; currency: Currency }) {
     </View>
   );
 }
-
-const STEPS: { n: string; bg: string; label: 'home.step1' | 'home.step2' | 'home.step3' }[] = [
-  { n: '1', bg: palette.pink, label: 'home.step1' },
-  { n: '2', bg: palette.sun, label: 'home.step2' },
-  { n: '3', bg: palette.mint, label: 'home.step3' },
-];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -106,6 +101,7 @@ export default function HomeScreen() {
           </Pressable>
         </View>
         <RotatingHeadline active={motion.active} still={motion.still} />
+        <Text style={styles.explainer}>{t('home.explainer')}</Text>
         <View style={styles.chips}>
           <Chip icon="checkmark" label={t('home.chipNoSub')} />
           <Chip icon="globe-outline" label={t('home.chipShips')} />
@@ -117,6 +113,7 @@ export default function HomeScreen() {
             </Text>
           </View>
         ) : null}
+        <HowItWorks style={styles.howHome} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
@@ -168,19 +165,6 @@ export default function HomeScreen() {
           </View>
           <PriceRow mode="custom" currency={currency} />
         </Pressable>
-        <View style={styles.how} accessibilityLabel={t('home.how.a11y')}>
-          {STEPS.map((step, i) => (
-            <React.Fragment key={step.n}>
-              {i > 0 ? <Ionicons name="chevron-forward" size={14} color={palette.ink} style={styles.sep} /> : null}
-              <View style={styles.step}>
-                <View style={[styles.num, { backgroundColor: step.bg }]}>
-                  <Text style={styles.numText}>{step.n}</Text>
-                </View>
-                <Text style={styles.stepText}>{t(step.label)}</Text>
-              </View>
-            </React.Fragment>
-          ))}
-        </View>
       </ScrollView>
       {motion.active ? <ShakeSensor onShake={onShake} /> : null}
       <ShakeHint
@@ -288,31 +272,6 @@ const styles = StyleSheet.create({
     boxShadow: '3px 3px 0px rgba(20,20,20,0.35)',
   },
   art: { position: 'absolute', right: -10, top: 8, zIndex: 1 },
-  how: {
-    marginTop: 20,
-    marginRight: 4,
-    backgroundColor: palette.cream,
-    borderWidth: 3,
-    borderColor: palette.ink,
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...hardShadow(4),
-  },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
-  num: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    borderColor: palette.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numText: { fontFamily: fonts.display, fontSize: 14, color: colors.text, lineHeight: 17 },
-  stepText: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 14, color: colors.text },
-  sep: { opacity: 0.55 },
+  explainer: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 8 },
+  howHome: { marginTop: 14 },
 });
